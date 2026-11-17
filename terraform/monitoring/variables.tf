@@ -90,3 +90,8 @@ variable "ssh_public_key_path" {
   description = "Path to the public key authorized for guest SSH access."
   type        = string
 }
+
+variable "username" {
+  description = "Username for VM login"
+  type        = string
+}
