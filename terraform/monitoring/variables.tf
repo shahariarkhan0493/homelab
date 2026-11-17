@@ -8,6 +8,11 @@ variable "node_name" {
   type        = string
 }
 
+variable "api_token" {
+  description = "Full Proxmox API token: USER@REALM!TOKENID=SECRET."
+  type        = string
+}
+
 variable "vm_id" {
   description = "Unique Proxmox VM ID."
   type        = number

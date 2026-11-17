@@ -10,6 +10,7 @@ terraform {
 }
 
 provider "proxmox" {
-  endpoint = var.endpoint
-  insecure = true
+  endpoint  = var.endpoint
+  api_token = var.api_token
+  insecure  = true
 }
