@@ -63,6 +63,24 @@ variable "dns_servers" {
   type        = list(string)
 }
 
+variable "debian_os_url" {
+  description = "url link to Debian OS file"
+  type        = string
+  default     = "https://cloud.debian.org/images/cloud/trixie/20260914-2601/debian-13-generic-amd64-20260914-2601.qcow2"
+}
+
+variable "debian_os_file_name" {
+  description = "the name of the Debian cloud disk image filename"
+  type        = string
+  default     = "debian-13-generic-amd64-20260914-2601.qcow2"
+}
+
+variable "debian_os_checksum" {
+  description = "the checksum value to verify OS download"
+  type        = string
+  default     = "a733e7d49442a03e70d03e4eb5aaf3967f3efc69ef70952f9bb10fc1ee2c4876eb95956b5ad2d31350e5fada768feb651352535fb8cd1233f61998a5a7d2e93c"
+}
+
 variable "ssh_public_key_path" {
   description = "Path to the public key authorized for guest SSH access."
   type        = string
