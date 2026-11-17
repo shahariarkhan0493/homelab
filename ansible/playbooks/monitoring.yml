@@ -1,0 +1,16 @@
+- name: Configure the monitoring test VM
+  hosts: monitoring-test
+  become: true
+
+  tasks:
+    - name: Ensure baseline packages are installed
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - qemu-guest-agent
+        state: present
+    - name: Ensure QEMU guest agent is running
+      ansible.builtin.systemd_service:
+        name: qemu-guest-agent
+        state: started
