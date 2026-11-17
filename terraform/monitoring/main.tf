@@ -80,10 +80,6 @@ resource "proxmox_virtual_environment_vm" "monitoring" {
 
   agent {
     enabled = true
-
-    wait_for_ip {
-      disabled = true
-    }
   }
 
   serial_device {}

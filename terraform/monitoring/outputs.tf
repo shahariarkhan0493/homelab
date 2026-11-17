@@ -1,6 +1,15 @@
 output "vm_ip_address" {
-  description = "Configured IPv4 address of the monitoring VM."
-  value       = split("/", var.ipv4_address)[0]
+  description = "IPv4 address reported by the guest agent for eth0."
+
+  value = try(
+    proxmox_virtual_environment_vm.monitoring.ipv4_addresses[
+      index(
+        proxmox_virtual_environment_vm.monitoring.network_interface_names,
+        "eth0"
+      )
+    ][0],
+    null
+  )
 }
 
 output "vm_id" {
