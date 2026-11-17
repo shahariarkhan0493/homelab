@@ -1,0 +1,24 @@
+# Proxmox credentials
+token_secret = "From Proxmox terraform user"
+token_id     = "From Proxmox terraform user"
+endpoint     = "https://Proxmox_IP:8006/"
+node_name = "Proxmox_node_name"
+
+# SSH configuration
+ssh_public_key_path = "Path to your public key file"
+
+# VM configuration
+vm_id     = 101
+vm_name   = "vm_name"
+
+cpu_cores          = 2
+memory_mb          = 4096
+balloon_minimum_mb = 3072
+
+disk_size_gb   = 40
+disk_datastore = "local-lvm"
+
+network_bridge = "vmbr0"
+ipv4_address   = "ipv4_address_of_vm"
+ipv4_gateway   = "ipv4_gateway_of_vm"
+dns_servers    = ["ipv4_address_of_dns_server1", "ipv4_address_of_dns_server2"]
