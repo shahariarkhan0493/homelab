@@ -58,3 +58,29 @@
         name: docker
         state: started
         enabled: true
+    - name: Create Uptime Kuma directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - /opt/uptime-kuma
+        - /opt/uptime-kuma/data
+
+    - name: Copy Uptime Kuma Compose configuration
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/uptime-kuma/compose.yml"
+        dest: /opt/uptime-kuma/compose.yml
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Ensure Uptime Kuma is deployed
+      community.docker.docker_compose_v2:
+        project_src: /opt/uptime-kuma
+        state: present
+        pull: missing
+        wait: true
+        wait_timeout: 120
