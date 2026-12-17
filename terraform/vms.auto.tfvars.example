@@ -50,7 +50,7 @@ vms = {
   #   cpu_cores    = 4
   #   memory_mb    = 8192
   #   disk_size_gb = 80
-  #
+  #   # password = ""
   #   # Omitted settings use module defaults.
   #   # minimum_memory_mb defaults to 0: ballooning disabled.
   #

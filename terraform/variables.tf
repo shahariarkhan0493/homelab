@@ -69,6 +69,7 @@ variable "vms" {
     dns_servers         = optional(list(string))
     dns_domain          = optional(string)
     username            = optional(string)
+    password            = optional(string)
     ssh_public_key_path = optional(string)
   }))
 

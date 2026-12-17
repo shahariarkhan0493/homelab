@@ -68,6 +68,8 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
     user_account {
       username = local.settings.username
+      # Using var.config.password here because local.settings expression filters out null values, password is optional
+      password = var.config.password
       keys = [
         trimspace(file(pathexpand(local.settings.ssh_public_key_path)))
       ]
