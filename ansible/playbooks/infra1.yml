@@ -1,0 +1,6 @@
+- name: Configure infra1 host
+  hosts: infra1
+  become: true
+
+  roles:
+    - docker
