@@ -3,4 +3,4 @@
   become: true
 
   roles:
-    - roles/docker/main.yml
+    - docker
