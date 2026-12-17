@@ -6,7 +6,6 @@
       - python3-debian
     state: present
     update_cache: true
-    upgrade: true
 
 - name: Create /etc/apt/keyrings directory
   ansible.builtin.file:
