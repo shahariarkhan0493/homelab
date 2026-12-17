@@ -1,0 +1,60 @@
+# Copy this file to vms.auto.tfvars and adjust it for your environment.
+# Terraform automatically loads vms.auto.tfvars.
+# It does NOT automatically load this .example file.
+#
+# This map describes ALL VMs managed by this Terraform root.
+# Removing an entry proposes destroying that VM.
+# Keep map keys stable; rename existing keys using a moved block.
+#
+# Store endpoint and api_token separately in an ignored terraform.tfvars.
+
+defaults = {
+  node_name           = "pve1"
+  disk_datastore      = "lvm"
+  network_bridge      = "vmbr0"
+  ipv4_gateway        = "192.168.1.1"
+  dns_servers         = ["192.168.1.1"]
+  dns_domain          = "example.domain"
+  username            = "username"
+  ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+}
+
+vms = {
+  example1 = {
+    vm_id        = 101
+    hostname     = "example1"
+    description  = "example VM managed by Terraform"
+    ipv4_address = "192.168.1.2/24"
+
+    cpu_cores         = 2
+    cpu_type          = "host"
+    memory_mb         = 4096
+    minimum_memory_mb = 3072
+    disk_size_gb      = 40
+
+    started = true
+    on_boot = true
+
+    # Leave false until Ansible installs and starts qemu-guest-agent.
+    wait_for_guest_ip = false
+  }
+
+  # Uncomment only after choosing an unused VM ID and IP address.
+  #
+  # example2 = {
+  #   vm_id        = 102
+  #   hostname     = "example2"
+  #   description  = "example2 VM managed by Terraform"
+  #   ipv4_address = "192.168.1.3/24"
+  #
+  #   cpu_cores    = 4
+  #   memory_mb    = 8192
+  #   disk_size_gb = 80
+  #
+  #   # Omitted settings use module defaults.
+  #   # minimum_memory_mb defaults to 0: ballooning disabled.
+  #
+  #   # Override a shared setting when necessary:
+  #   # disk_datastore = "another-vm-storage"
+  # }
+}
