@@ -75,7 +75,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 
   agent {
-    enabled = true
+    enabled = false
 
     wait_for_ip {
       disabled = !local.settings.wait_for_guest_ip
