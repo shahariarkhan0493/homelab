@@ -1,10 +1,10 @@
 ---
-- name: Restore Uptime Kuma on the lab VM
+- name: Restore Uptime Kuma on the target host
   hosts: infra1
   become: true
 
   tasks:
-    - name: Create staging directory in local machine
+    - name: Create staging directory on local machine
       ansible.builtin.file:
         path: /tmp/uptime-kuma-restore
         state: directory

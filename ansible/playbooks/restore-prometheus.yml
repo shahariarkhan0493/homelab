@@ -1,0 +1,72 @@
+---
+- name: Restore Prometheus on the target host
+  hosts: infra1
+  become: true
+
+  tasks:
+    - name: Create staging directory on local machine
+      ansible.builtin.file:
+        path: /tmp/prometheus-restore
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Copy backup file from NAS to local machine
+      ansible.builtin.command:
+        cmd: scp -r skhomelab@192.168.1.3:/tank/backups/monitoring/prometheus/data /tmp/prometheus-restore/
+      delegate_to: localhost
+      become: false
+
+    - name: Stop existing prometheus container
+      community.docker.docker_compose_v2:
+        project_src: /opt/prometheus
+        state: stopped
+
+    - name: Rename existing Prometheus data directory
+      ansible.builtin.command:
+        cmd: mv -T /opt/prometheus/data /opt/prometheus/data.bak
+
+    - name: Grant skhomelab ownership of prometheus data
+      ansible.builtin.file:
+        path: /opt/prometheus/data
+        state: directory
+        owner: skhomelab
+        group: skhomelab
+        recurse: true
+
+    - name: Copy prometheus backup from local machine to target host
+      ansible.builtin.command:
+        cmd: scp -r /tmp/prometheus-restore/data/. skhomelab@192.168.1.200:/opt/prometheus/data/
+      delegate_to: localhost
+      become: false
+
+    - name: Restore Prometheus data ownership
+      ansible.builtin.file:
+        path: /opt/prometheus/data
+        state: directory
+        owner: "65534"
+        group: "65534"
+        recurse: true
+
+    - name: Start prometheus container
+      community.docker.docker_compose_v2:
+        project_src: /opt/prometheus
+        state: present
+
+    - name: Verify Prometheus is ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9090/-/ready
+        status_code: 200
+      register: prometheus_ready
+      retries: 3
+      delay: 5
+      until: prometheus_ready.status == 200
+
+
+    - name: Remove backup staging directory from local machine
+      ansible.builtin.file:
+        path: /tmp/prometheus-restore
+        state: absent
+      delegate_to: localhost
+      become: false
