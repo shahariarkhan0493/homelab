@@ -1,0 +1,39 @@
+- name: Make prometheus directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+  loop:
+    - /opt/prometheus
+    - /opt/prometheus/config
+
+# Prometheus container runs as an unprivileged user (nobody, UID 65534)
+- name: Create Prometheus data directory
+  ansible.builtin.file:
+    path: /opt/prometheus/data
+    state: directory
+    owner: "65534"
+    group: "65534"
+    mode: "0755"
+
+- name: Copy docker-compose.yml for prometheus
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: /opt/prometheus/docker-compose.yml
+    owner: root
+    group: root
+
+- name: Copy prometheus.yml configuration file
+  ansible.builtin.copy:
+    src: prometheus.yml
+    dest: /opt/prometheus/config/prometheus.yml
+    owner: root
+    group: root
+
+- name: Start Prometheus container
+  community.docker.docker_compose_v2:
+    project_src: /opt/prometheus
+    state: present
+    pull: missing
+    wait: true

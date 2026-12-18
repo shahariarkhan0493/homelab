@@ -4,4 +4,6 @@
 
   roles:
     - docker
+    - prometheus
+    - grafana
     - uptime-kuma
