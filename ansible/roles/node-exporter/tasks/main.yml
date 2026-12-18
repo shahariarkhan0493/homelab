@@ -5,4 +5,30 @@
     owner: root
     group: root
     mode: "0755"
+
+- name: Copy docker-compose.yml for node-exporter
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: /opt/node-exporter/docker-compose.yml
+    owner: root
+    group: root
+
+- name: Start Node Exporter container
+  community.docker.docker_compose_v2:
+    project_src: /opt/node-exporter
+    state: present
+    pull: missing
+    wait: true
+
+- name: Verify Node Exporter metrics
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9100/metrics
+    status_code: 200
+    return_content: true
+  register: node_exporter_health
+  retries: 3
+  delay: 5
+  until: 
+    - node_exporter_health.status == 200
+    - "'node_uname_info' in node_exporter_health.content"
     
