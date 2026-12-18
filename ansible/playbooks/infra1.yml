@@ -4,6 +4,7 @@
 
   roles:
     - docker
+    - node-exporter
     - prometheus
     - grafana
     - uptime-kuma
