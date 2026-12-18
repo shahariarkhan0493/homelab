@@ -1,0 +1,32 @@
+- name: Make uptime-kuma directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+  loop:
+    - /opt/uptime-kuma
+    - /opt/uptime-kuma/data
+
+- name: Copy docker-compose.yml for uptime-kuma
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: /opt/uptime-kuma/docker-compose.yml
+    owner: root
+    group: root
+
+- name: Start uptime-kuma container
+  community.docker.docker_compose_v2:
+    project_src: /opt/uptime-kuma
+    state: present
+    pull: missing
+    wait: true
+
+- name: Verify Uptime Kuma web interface
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3001
+    status_code: 200
+  register: uptime_kuma_health
+  retries: 3
+  delay: 5
+  until: uptime_kuma_health.status == 200
