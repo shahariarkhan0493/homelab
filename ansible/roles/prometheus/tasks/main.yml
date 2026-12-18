@@ -37,3 +37,12 @@
     state: present
     pull: missing
     wait: true
+
+- name: Verify Prometheus is ready
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9090/-/ready
+    status_code: 200
+  register: prometheus_ready
+  retries: 3
+  delay: 5
+  until: prometheus_ready.status == 200
