@@ -1,0 +1,67 @@
+---
+- name: Restore Uptime Kuma on the lab VM
+  hosts: infra1
+  become: true
+
+  tasks:
+    - name: Create staging directory in local machine
+      ansible.builtin.file:
+        path: /tmp/uptime-kuma-restore
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+  
+    - name: Copy backup file from NAS to local machine
+      ansible.builtin.command:
+        cmd: scp -r skhomelab@192.168.1.3:/tank/backups/monitoring/uptime-kuma/data /tmp/uptime-kuma-restore/
+      delegate_to: localhost
+      become: false
+
+    - name: Stop existing Uptime Kuma container
+      community.docker.docker_compose_v2:
+        project_src: /opt/uptime-kuma
+        state: stopped
+
+    - name: Grant skhomelab ownership of Uptime Kuma data
+      ansible.builtin.file:
+        path: /opt/uptime-kuma/data
+        state: directory
+        owner: skhomelab
+        group: skhomelab
+        recurse: true
+
+    - name: Copy Uptime Kuma backup from local machine to target host
+      ansible.builtin.command:
+        cmd: scp -r /tmp/uptime-kuma-restore/data/. skhomelab@192.168.1.200:/opt/uptime-kuma/data/
+      delegate_to: localhost
+      become: false
+
+    - name: Restore Uptime Kuma data ownership
+      ansible.builtin.file:
+        path: /opt/uptime-kuma/data
+        state: directory
+        owner: root
+        group: root
+        recurse: true
+
+    - name: Start Uptime Kuma container
+      community.docker.docker_compose_v2:
+        project_src: /opt/uptime-kuma
+        state: present
+
+    - name: Verify Uptime Kuma web interface
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3001
+        status_code: 200
+      register: uptime_kuma_health
+      retries: 3
+      delay: 5
+      until: uptime_kuma_health.status == 200
+
+    - name: Remove backup staging directory from local machine
+      ansible.builtin.file:
+        path: /tmp/uptime-kuma-restore
+        state: absent
+      delegate_to: localhost
+      become: false
