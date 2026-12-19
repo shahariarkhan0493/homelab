@@ -23,3 +23,13 @@
   ansible.builtin.file:
     path: /opt/immich/postgres
     state: directory
+
+- name: Copy Immich environment file
+  ansible.builtin.copy:
+    src: .env
+    dest: /opt/immich/.env
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+  
