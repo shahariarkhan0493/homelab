@@ -1,0 +1,33 @@
+- name: Create Immich application directory
+  ansible.builtin.file:
+    path: /opt/immich
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create Immich NFS mount directory
+  ansible.builtin.file:
+    path: /mnt/immich
+    state: directory
+
+- name: Mount Immich NFS share
+  ansible.posix.mount:
+    src: 192.168.1.3:/tank/immich
+    path: /mnt/immich
+    fstype: nfs
+    opts: rw,hard,_netdev
+    state: mounted
+
+- name: Create Immich application directory
+  ansible.builtin.file:
+    path: /opt/immich
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create Immich PostgreSQL data directory
+  ansible.builtin.file:
+    path: /opt/immich/postgres
+    state: directory
