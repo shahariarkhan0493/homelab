@@ -63,7 +63,6 @@
       delay: 5
       until: prometheus_ready.status == 200
 
-
     - name: Remove backup staging directory from local machine
       ansible.builtin.file:
         path: /tmp/prometheus-restore

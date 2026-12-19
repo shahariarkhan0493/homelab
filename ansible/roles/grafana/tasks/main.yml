@@ -1,0 +1,63 @@
+- name: Create Grafana directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /opt/grafana
+    - /opt/grafana/provisioning
+    - /opt/grafana/provisioning/datasources
+
+# Grafana writes its database and plugins as UID 472.
+- name: Create Grafana data directory
+  ansible.builtin.file:
+    path: /opt/grafana/data
+    state: directory
+    owner: "472"
+    group: "472"
+    mode: "0755"
+
+- name: Copy docker-compose.yml for Grafana
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: /opt/grafana/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Copy Prometheus data source configuration
+  ansible.builtin.copy:
+    src: prometheus.yml
+    dest: /opt/grafana/provisioning/datasources/prometheus.yml
+    owner: root
+    group: root
+    mode: "0644"
+  register: grafana_config
+
+- name: Start Grafana container
+  community.docker.docker_compose_v2:
+    project_src: /opt/grafana
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 120
+  register: grafana_start
+
+- name: Restart running Grafana if the data source changed
+  community.docker.docker_compose_v2:
+    project_src: /opt/grafana
+    state: restarted
+    wait: true
+    wait_timeout: 120
+  when: grafana_config.changed and not grafana_start.changed
+
+- name: Verify Grafana and its database are ready
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000/api/health
+    status_code: 200
+  register: grafana_health
+  retries: 12
+  delay: 5
+  until: grafana_health.status == 200 and grafana_health.json.database == "ok"
