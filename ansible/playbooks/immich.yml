@@ -1,0 +1,8 @@
+---
+- name: Configure Immich host
+  hosts: immich
+  become: true
+
+  roles:
+    - docker
+    - nfs-client
