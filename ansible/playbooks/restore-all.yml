@@ -1,0 +1,8 @@
+- name: Restore Prometheus
+  ansible.builtin.import_playbook: restore-prometheus.yml
+
+- name: Restore Grafana
+  ansible.builtin.import_playbook: restore-grafana.yml
+
+- name: Restore Uptime Kuma
+  ansible.builtin.import_playbook: restore-uptime-kuma.yml
