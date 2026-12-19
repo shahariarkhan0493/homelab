@@ -19,14 +19,6 @@
     opts: rw,hard,_netdev
     state: mounted
 
-- name: Create Immich application directory
-  ansible.builtin.file:
-    path: /opt/immich
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
 - name: Create Immich PostgreSQL data directory
   ansible.builtin.file:
     path: /opt/immich/postgres
