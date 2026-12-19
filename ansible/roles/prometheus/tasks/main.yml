@@ -30,6 +30,7 @@
     dest: /opt/prometheus/config/prometheus.yml
     owner: root
     group: root
+  register: prometheus_config
 
 - name: Start Prometheus container
   community.docker.docker_compose_v2:
@@ -37,6 +38,14 @@
     state: present
     pull: missing
     wait: true
+
+# TODO: Use handler to restart Prometheus if configuration changed
+- name: Restart Prometheus if configuration changed
+  community.docker.docker_compose_v2:
+    project_src: /opt/prometheus
+    state: restarted
+    wait: true
+  when: prometheus_config.changed
 
 - name: Verify Prometheus is ready
   ansible.builtin.uri:
@@ -46,3 +55,4 @@
   retries: 3
   delay: 5
   until: prometheus_ready.status == 200
+
