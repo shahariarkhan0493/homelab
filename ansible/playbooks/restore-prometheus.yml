@@ -37,7 +37,7 @@
 
     - name: Copy prometheus backup from local machine to target host
       ansible.builtin.command:
-        cmd: scp -r /tmp/prometheus-restore/data/. skhomelab@192.168.1.200:/opt/prometheus/data/
+        cmd: scp -r /tmp/prometheus-restore/data/. skhomelab@192.168.1.4:/opt/prometheus/data/
       delegate_to: localhost
       become: false
 

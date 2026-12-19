@@ -33,7 +33,7 @@
 
     - name: Copy Uptime Kuma backup from local machine to target host
       ansible.builtin.command:
-        cmd: scp -r /tmp/uptime-kuma-restore/data/. skhomelab@192.168.1.200:/opt/uptime-kuma/data/
+        cmd: scp -r /tmp/uptime-kuma-restore/data/. skhomelab@192.168.1.4:/opt/uptime-kuma/data/
       delegate_to: localhost
       become: false
 
