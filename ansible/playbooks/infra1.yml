@@ -1,6 +1,18 @@
 - name: Configure infra1 host
   hosts: infra1
   become: true
+  vars:
+    ansible_become_password: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BECOME_PASSWORD') }}"
+
+  pre_tasks:
+    - name: Enable IPv4 forwarding for Tailscale subnet routing
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: "1"
+        sysctl_file: /etc/sysctl.d/99-tailscale.conf
+        sysctl_set: true
+        state: present
+        reload: true
 
   roles:
     - docker
@@ -8,3 +20,17 @@
     - prometheus
     - grafana
     - uptime-kuma
+    - role: artis3n.tailscale.machine
+      vars:
+        verbose: true
+        tailscale_authkey: "{{ lookup('env', 'TAILSCALE_OAUTH_CLIENT_SECRET') }}"
+        tailscale_args: >-
+          --hostname=infra1
+          --accept-dns=false
+          --accept-routes=false
+          --advertise-routes=192.168.1.0/24
+        tailscale_tags:
+          - "oauth"
+        # infra1 is a server that should always be reachable, so we don't want ephemeral keys or preauthorized keys
+        tailscale_oauth_ephemeral: false
+        tailscale_oauth_preauthorized: false

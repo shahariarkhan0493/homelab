@@ -1,7 +1,7 @@
 collections:
   - name: community.docker
     version: "5.4.0"
-    
-    # for immich
   - name: ansible.posix
     version: "2.2.2"
+  - name: artis3n.tailscale
+    version: ">=1.2.2"
