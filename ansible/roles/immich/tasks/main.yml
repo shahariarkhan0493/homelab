@@ -1,3 +1,4 @@
+# Create Immich application directories and mount NFS share
 - name: Create Immich application directory
   ansible.builtin.file:
     path: /opt/immich
@@ -24,6 +25,7 @@
     path: /opt/immich/postgres
     state: directory
 
+# Deploy Immich application
 - name: Copy Immich environment file
   ansible.builtin.copy:
     src: .env
@@ -32,4 +34,40 @@
     group: root
     mode: "0600"
   diff: false
-  
+  no_log: true
+
+- name: Check that the Immich dataset is mounted
+  ansible.builtin.command:
+    cmd: findmnt --mountpoint /mnt/immich --source 192.168.1.3:/tank/immich --types nfs,nfs4
+  changed_when: false
+
+- name: Create Docker service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    mode: "0755"
+
+- name: Copy Immich Docker Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: /opt/immich/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Start Immich containers
+  community.docker.docker_compose_v2:
+    project_src: /opt/immich
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 300
+
+- name: Verify Immich API
+  ansible.builtin.uri:
+    url: http://127.0.0.1:2283/api/server/ping
+    status_code: 200
+  register: immich_health
+  retries: 3
+  delay: 5
+  until: immich_health.status == 200
