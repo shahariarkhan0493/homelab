@@ -1,4 +1,13 @@
 apiVersion: 1
+contactPoints:
+- orgId: 1
+  name: NAS Brevo
+  receivers:
+  - uid: nas-brevo
+    type: email
+    settings:
+      addresses: $GRAFANA_ALERT_EMAIL
+    disableResolveMessage: false
 groups:
 - orgId: 1
   name: NAS SMART
@@ -7,6 +16,8 @@ groups:
   rules:
   - uid: nas-smart-health
     title: SMART health failed
+    notification_settings:
+      receiver: NAS Brevo
     condition: B
     data:
     - refId: A
@@ -62,6 +73,8 @@ groups:
       __panelId__: '1'
   - uid: nas-smart-heat
     title: HDD temperature above 45 °C
+    notification_settings:
+      receiver: NAS Brevo
     condition: B
     data:
     - refId: A
@@ -117,6 +130,8 @@ groups:
       __panelId__: '2'
   - uid: nas-smart-5
     title: Reallocated sectors increased
+    notification_settings:
+      receiver: NAS Brevo
     condition: B
     data:
     - refId: A
@@ -172,6 +187,8 @@ groups:
       __panelId__: '4'
   - uid: nas-smart-197
     title: Pending sectors detected
+    notification_settings:
+      receiver: NAS Brevo
     condition: B
     data:
     - refId: A
@@ -227,6 +244,8 @@ groups:
       __panelId__: '5'
   - uid: nas-smart-198
     title: Offline uncorrectable sectors detected
+    notification_settings:
+      receiver: NAS Brevo
     condition: B
     data:
     - refId: A
@@ -282,6 +301,8 @@ groups:
       __panelId__: '6'
   - uid: nas-smart-199
     title: Interface CRC errors increased
+    notification_settings:
+      receiver: NAS Brevo
     condition: B
     data:
     - refId: A
@@ -337,6 +358,8 @@ groups:
       __panelId__: '7'
   - uid: nas-smart-missing
     title: SMART readings missing for 5 minutes
+    notification_settings:
+      receiver: NAS Brevo
     condition: B
     data:
     - refId: A

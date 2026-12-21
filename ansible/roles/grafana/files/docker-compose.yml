@@ -5,7 +5,17 @@ services:
     environment:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: "${GRAFANA_SMTP_HOST:?required}"
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+      GF_SMTP_USER: "${GRAFANA_SMTP_USER:?required}"
+      GF_SMTP_PASSWORD__FILE: /run/secrets/brevo
+      GF_SMTP_FROM_ADDRESS: "${GRAFANA_SMTP_FROM_ADDRESS:?required}"
+      GF_SMTP_FROM_NAME: "${GRAFANA_SMTP_FROM_NAME:?required}"
+      GF_SERVER_ROOT_URL: "${GRAFANA_SERVER_ROOT_URL:?required}"
+      GRAFANA_ALERT_EMAIL: "${GRAFANA_ALERT_EMAIL:?required}"
     volumes:
+      - ./brevo.key:/run/secrets/brevo:ro
       - ./data:/var/lib/grafana
       - ./provisioning:/etc/grafana/provisioning:ro
       - ./dashboards:/etc/grafana/dashboards:ro

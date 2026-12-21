@@ -1,3 +1,18 @@
+- name: Require exported Grafana settings before making changes
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.env', item) | trim | length > 0
+    fail_msg: "Set {{ item }} in ansible/.env and export it before deployment."
+    quiet: true
+  loop:
+    - GRAFANA_SMTP_HOST
+    - GRAFANA_SMTP_USER
+    - GRAFANA_SMTP_FROM_ADDRESS
+    - GRAFANA_SMTP_FROM_NAME
+    - GRAFANA_SERVER_ROOT_URL
+    - GRAFANA_ALERT_EMAIL
+    - GRAFANA_SMTP_PASSWORD
+
 - name: Create Grafana directories
   ansible.builtin.file:
     path: "{{ item }}"
@@ -22,6 +37,33 @@
     owner: "472"
     group: "472"
     mode: "0755"
+
+- name: Write only Grafana settings to the Compose environment
+  ansible.builtin.copy:
+    dest: /opt/grafana/.env
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      GRAFANA_SMTP_HOST='{{ lookup("ansible.builtin.env", "GRAFANA_SMTP_HOST") }}'
+      GRAFANA_SMTP_USER='{{ lookup("ansible.builtin.env", "GRAFANA_SMTP_USER") }}'
+      GRAFANA_SMTP_FROM_ADDRESS='{{ lookup("ansible.builtin.env", "GRAFANA_SMTP_FROM_ADDRESS") }}'
+      GRAFANA_SMTP_FROM_NAME='{{ lookup("ansible.builtin.env", "GRAFANA_SMTP_FROM_NAME") }}'
+      GRAFANA_SERVER_ROOT_URL='{{ lookup("ansible.builtin.env", "GRAFANA_SERVER_ROOT_URL") }}'
+      GRAFANA_ALERT_EMAIL='{{ lookup("ansible.builtin.env", "GRAFANA_ALERT_EMAIL") }}'
+  no_log: true
+  diff: false
+
+- name: Install the SMTP key as a Grafana file secret
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.env', 'GRAFANA_SMTP_PASSWORD') }}"
+    dest: /opt/grafana/brevo.key
+    owner: "472"
+    group: root
+    mode: "0400"
+  register: grafana_smtp_key
+  no_log: true
+  diff: false
 
 - name: Copy docker-compose.yml for Grafana
   ansible.builtin.copy:
@@ -66,7 +108,7 @@
     state: restarted
     wait: true
     wait_timeout: 120
-  when: (grafana_config.changed or nas_grafana.changed) and not grafana_start.changed
+  when: (grafana_config.changed or nas_grafana.changed or grafana_smtp_key.changed) and not grafana_start.changed
 
 - name: Verify Grafana and its database are ready
   ansible.builtin.uri:
