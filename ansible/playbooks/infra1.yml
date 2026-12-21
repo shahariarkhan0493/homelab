@@ -1,3 +1,15 @@
+- name: Deploy NAS metrics
+  hosts: nas1
+  become: true
+  any_errors_fatal: true
+  tags: [monitoring]
+  vars:
+    ansible_become_password: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BECOME_PASSWORD') }}"
+
+  roles:
+    - node-exporter
+    - smartctl-exporter
+
 - name: Configure infra1 host
   hosts: infra1
   become: true
@@ -14,12 +26,36 @@
         state: present
         reload: true
 
+    - name: Check NAS metrics from the monitoring host
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://{{ hostvars['nas1'].ansible_host }}:9100/metrics"
+        return_content: true
+      register: nas_metrics
+      failed_when: >-
+        'node_disk_read_bytes_total' not in nas_metrics.content or
+        'node_disk_written_bytes_total' not in nas_metrics.content or
+        'fstype="zfs"' not in nas_metrics.content
+    - name: Verify SMART data from both NAS disks
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://{{ hostvars['nas1'].ansible_host }}:9633/metrics"
+        return_content: true
+      register: smart_metrics
+      retries: 6
+      delay: 5
+      until: smart_metrics.content | default('') | regex_findall('(?m)^smartctl_device_smart_status[{]') | length == 2
+
   roles:
     - docker
-    - node-exporter
-    - prometheus
-    - grafana
-    - uptime-kuma
+    - role: node-exporter
+      tags: [monitoring, node-exporter]
+    - role: prometheus
+      tags: [monitoring, prometheus]
+    - role: grafana
+      tags: [monitoring, grafana]
+    - role: uptime-kuma
+      tags: [monitoring, uptime-kuma]
     - role: artis3n.tailscale.machine
       vars:
         verbose: true
@@ -34,3 +70,26 @@
         # infra1 is a server that should always be reachable, so we don't want ephemeral keys or preauthorized keys
         tailscale_oauth_ephemeral: false
         tailscale_oauth_preauthorized: false
+
+  post_tasks:
+    - name: Confirm both Node Exporter targets are up
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/query?query={{ exporter_query | urlencode }}"
+      vars:
+        exporter_query: 'up{job="node-exporter",instance=~"infra1|nas1"} == 1'
+      register: targets
+      retries: 12
+      delay: 5
+      until: targets.json.data.result | length == 2
+
+    - name: Confirm Prometheus has current SMART health for both disks
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/query?query={{ smart_query | urlencode }}"
+      vars:
+        smart_query: 'count by (device) (smartctl_device_smart_status{job="smartctl-exporter",instance="nas1"} and on(job,instance) (up == 1))'
+      register: smart_targets
+      retries: 18
+      delay: 5
+      until: smart_targets.json.data.result | length == 2
