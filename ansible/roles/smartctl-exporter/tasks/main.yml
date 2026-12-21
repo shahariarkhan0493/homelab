@@ -1,0 +1,32 @@
+- name: Install SMART exporter from configured Debian repositories
+  ansible.builtin.apt:
+    name:
+      - smartmontools
+      - prometheus-smartctl-exporter
+    state: present
+    policy_rc_d: 101
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create SMART exporter service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/smartctl_exporter.service.d
+    state: directory
+    mode: "0755"
+
+- name: Monitor NAS SATA disks and skip the NVMe system disk
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/smartctl_exporter.service.d/disks.conf
+    mode: "0644"
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/smartctl_exporter --smartctl.device-exclude=nvme --web.listen-address={{ ansible_host }}:9633
+  register: smartctl_config
+
+- name: Enable SMART exporter and apply configuration changes
+  ansible.builtin.systemd_service:
+    name: smartctl_exporter
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'restarted' if smartctl_config.changed else 'started' }}"
