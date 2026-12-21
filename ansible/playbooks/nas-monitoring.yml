@@ -1,0 +1,32 @@
+- name: Deploy NAS metrics
+  hosts: nas1
+  become: true
+  any_errors_fatal: true
+  roles:
+    - node-exporter
+
+- name: Scrape NAS metrics from infra1
+  hosts: infra1
+  become: true
+  pre_tasks:
+    - name: Check NAS metrics from the monitoring host
+      ansible.builtin.uri:
+        url: "http://{{ hostvars['nas1'].ansible_host }}:9100/metrics"
+        return_content: true
+      register: nas_metrics
+      failed_when: >-
+        'node_disk_read_bytes_total' not in nas_metrics.content or
+        'node_disk_written_bytes_total' not in nas_metrics.content or
+        'fstype="zfs"' not in nas_metrics.content
+  roles:
+    - prometheus
+  post_tasks:
+    - name: Confirm both Node Exporter targets are up
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/query?query={{ exporter_query | urlencode }}"
+      vars:
+        exporter_query: 'up{job="node-exporter",instance=~"infra1|nas1"} == 1'
+      register: targets
+      retries: 12
+      delay: 5
+      until: targets.json.data.result | length == 2

@@ -1,0 +1,21 @@
+- name: Create Node Exporter directory
+  ansible.builtin.file:
+    path: /opt/node-exporter
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy docker-compose.yml for node-exporter
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: /opt/node-exporter/docker-compose.yml
+    owner: root
+    group: root
+
+- name: Start Node Exporter container
+  community.docker.docker_compose_v2:
+    project_src: /opt/node-exporter
+    state: present
+    pull: missing
+    wait: true
