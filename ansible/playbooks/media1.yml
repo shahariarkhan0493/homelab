@@ -88,14 +88,27 @@
         - /library
         - /library/movies
         - /library/tv
+      loop_control:
+        label: "/tank/media{{ item }}"
+
+    - name: Read final media dataset properties
+      ansible.builtin.command:
+        argv:
+          - zfs
+          - get
+          - -p
+          - quota,used,available,compression,mountpoint,mounted
+          - tank/media
+      register: media_dataset_properties
+      changed_when: false
 
     - name: Report NAS preparation completion
       ansible.builtin.debug:
         msg:
-          - "Media dataset mount verified and directories prepared."
-          - "Directories are owned by media:media with mode 2770."
-          - "Apply the monthly snapshot policy through nas1.yml."
-          - "Next: configure the NFS export and media1 mount."
+          - "Media dataset and directories prepared."
+          - "NFS export configured for media1 at 192.168.1.6."
+          - "Root squashing enabled; applications must use the media identity."
+          - "Monthly snapshot policy is managed through nas1.yml."
 
 - name: Configure media1 host
   hosts: media1
