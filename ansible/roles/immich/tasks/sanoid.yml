@@ -1,3 +1,4 @@
+# ZFS snapshot management for Immich dataset using Sanoid
 - name: Ensure Sanoid is installed
   ansible.builtin.apt:
     name: sanoid

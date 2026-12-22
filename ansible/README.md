@@ -5,6 +5,23 @@ Run the following commands to check:
 `ansible-inventory --host infra1`
 
 `ansible infra1 -m ansible.builtin.ping`
+
+## Deployment
+
+```sh
+# Deploy everything
+ansible-playbook playbooks/site.yml
+
+# Configure NAS only
+ansible-playbook playbooks/nas1.yml
+
+# Configure monitoring across all hosts
+ansible-playbook playbooks/site.yml --tags monitoring
+
+# Configure snapshots only
+ansible-playbook playbooks/nas1.yml --tags snapshots
+```
+
 ## Grafana SMART email
 
 Set these variables in the Git-ignored Ansible .env file. Use a Brevo SMTP key for the password.
@@ -32,7 +49,7 @@ Run from the Ansible directory in a subshell to limit the lifetime of exported v
 
 Only Grafana settings go to the remote Compose environment. Ansible mounts the password separately as a read-only file. Rerun after rotating the key.
 
-### Storage services and backup freshness
+## Storage services and backup freshness
 
 With the environment above exported, run `ansible-playbook playbooks/infra1.yml --tags storage`.
 The play targets nas1, immich and infra1. It assumes Debian Node Exporter on the
