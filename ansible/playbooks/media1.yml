@@ -1,3 +1,102 @@
+# ansible-playbook playbooks/media1.yml --limit nas1 --tags media-storage
+# This playbook prepares the media storage on the NAS host (nas1) and configures the media1 host with necessary roles.
+- name: Prepare media storage on NAS
+  hosts: nas1
+  become: true
+  vars:
+    ansible_become_password: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BECOME_PASSWORD') }}"
+  tags: [media-storage]
+
+  tasks:
+    - name: Create media group
+      ansible.builtin.group:
+        name: media
+        gid: 2000
+        state: present
+
+    - name: Create media service account
+      ansible.builtin.user:
+        name: media
+        uid: 2000
+        group: media
+        home: /nonexistent
+        create_home: false
+        shell: /usr/sbin/nologin
+        state: present
+
+    - name: List existing ZFS filesystems
+      ansible.builtin.command:
+        argv: [zfs, list, -H, -t, filesystem, -o, name]
+      register: media_zfs_filesystems
+      changed_when: false
+      check_mode: false
+
+    - name: Create media dataset
+      ansible.builtin.command:
+        argv:
+          - zfs
+          - create
+          - -o
+          - mountpoint=/tank/media
+          - -o
+          - quota=1500000000000
+          - -o
+          - compression=lz4
+          - tank/media
+      when: "'tank/media' not in media_zfs_filesystems.stdout_lines"
+
+    - name: Read media dataset quota
+      ansible.builtin.command:
+        argv: [zfs, get, -Hp, -o, value, quota, tank/media]
+      register: media_zfs_quota
+      changed_when: false
+
+    - name: Enforce media dataset quota
+      ansible.builtin.command:
+        argv: [zfs, set, quota=1500000000000, tank/media]
+      when: media_zfs_quota.stdout | trim != '1500000000000'
+
+    - name: Verify media dataset is mounted at the expected path
+      ansible.builtin.command:
+        argv:
+          - findmnt
+          - --mountpoint
+          - /tank/media
+          - --source
+          - tank/media
+          - --types
+          - zfs
+      changed_when: false
+
+    - name: Create media directories
+      ansible.builtin.file:
+        path: "/tank/media{{ item }}"
+        state: directory
+        owner: media
+        group: media
+        mode: "2770"
+      loop:
+        - ""
+        - /torrents
+        - /torrents/movies
+        - /torrents/tv
+        - /usenet
+        - /usenet/incomplete
+        - /usenet/complete
+        - /usenet/complete/movies
+        - /usenet/complete/tv
+        - /library
+        - /library/movies
+        - /library/tv
+
+    - name: Report NAS preparation completion
+      ansible.builtin.debug:
+        msg:
+          - "Media dataset mount verified and directories prepared."
+          - "Directories are owned by media:media with mode 2770."
+          - "Apply the monthly snapshot policy through nas1.yml."
+          - "Next: configure the NFS export and media1 mount."
+
 - name: Configure media1 host
   hosts: media1
   become: true
@@ -5,7 +104,12 @@
   roles:
     - role: qemu-guest-agent
       tags: [guest-agent]
+
     - role: docker
+      tags: [docker]
+
     - role: nfs-client
+      tags: [nfs]
+
     - role: node-exporter
       tags: [monitoring, node-exporter]
