@@ -11,6 +11,23 @@
     - smartctl-exporter
     - role: zfs-monitoring
       tags: [zfs]
+    - role: storage-monitoring
+      tags: [storage]
+      vars:
+        storage_probe: nas
+
+- name: Check storage from the Immich client
+  hosts: immich
+  become: true
+  any_errors_fatal: true
+  tags: [monitoring, storage]
+  vars:
+    ansible_become_password: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BECOME_PASSWORD') }}"
+    node_exporter_install_method: apt
+    storage_probe: immich
+  roles:
+    - node-exporter
+    - storage-monitoring
 
 - name: Configure infra1 host
   hosts: infra1
@@ -53,9 +70,9 @@
     - role: node-exporter
       tags: [monitoring, node-exporter]
     - role: prometheus
-      tags: [monitoring, prometheus]
+      tags: [monitoring, prometheus, storage]
     - role: grafana
-      tags: [monitoring, grafana, zfs]
+      tags: [monitoring, grafana, zfs, storage]
     - role: uptime-kuma
       tags: [monitoring, uptime-kuma]
     - role: artis3n.tailscale.machine
@@ -74,16 +91,16 @@
         tailscale_oauth_preauthorized: false
 
   post_tasks:
-    - name: Confirm both Node Exporter targets are up
+    - name: Confirm all Node Exporter targets are up
       tags: [monitoring]
       ansible.builtin.uri:
         url: "http://127.0.0.1:9090/api/v1/query?query={{ exporter_query | urlencode }}"
       vars:
-        exporter_query: 'up{job="node-exporter",instance=~"infra1|nas1"} == 1'
+        exporter_query: 'up{job="node-exporter",instance=~"infra1|nas1|immich"} == 1'
       register: targets
       retries: 12
       delay: 5
-      until: targets.json.data.result | length == 2
+      until: targets.json.data.result | length == 3
 
     - name: Confirm Prometheus has current SMART health for both disks
       tags: [monitoring]

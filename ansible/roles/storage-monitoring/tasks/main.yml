@@ -1,0 +1,60 @@
+- name: Install storage probe
+  ansible.builtin.copy:
+    src: storage.py
+    dest: /usr/local/lib/storage-probe.py
+    mode: "0644"
+
+- name: Configure storage probe
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/storage-probe.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Storage checks for Node Exporter
+      After=network-online.target
+
+      [Service]
+      Type=oneshot
+      TimeoutStartSec=50
+      ExecStart=/usr/bin/python3 /usr/local/lib/storage-probe.py {{ storage_probe }} {{ hostvars['nas1'].ansible_host }}
+
+- name: Configure one-minute schedule
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/storage-probe.timer
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Refresh storage metrics
+
+      [Timer]
+      OnBootSec=30s
+      OnUnitActiveSec=60s
+      AccuracySec=2s
+
+      [Install]
+      WantedBy=timers.target
+  register: storage_timer
+
+- name: Collect initial sample
+  ansible.builtin.systemd_service:
+    name: storage-probe.service
+    daemon_reload: true
+    state: started
+  changed_when: false
+
+- name: Enable periodic storage checks
+  ansible.builtin.systemd_service:
+    name: storage-probe.timer
+    state: "{{ 'restarted' if storage_timer.changed else 'started' }}"
+    enabled: true
+
+- name: Verify storage samples from infra1
+  delegate_to: infra1
+  become: false
+  ansible.builtin.uri:
+    url: "http://{{ hostvars[inventory_hostname].ansible_host }}:9100/metrics"
+    return_content: true
+  register: storage_sample
+  retries: 4
+  delay: 3
+  until: "'homelab_storage_collected_seconds ' in storage_sample.content | default('')"
