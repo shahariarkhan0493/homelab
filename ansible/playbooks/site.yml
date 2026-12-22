@@ -1,0 +1,128 @@
+- ansible.builtin.import_playbook: nas1.yml
+- ansible.builtin.import_playbook: immich.yml
+- ansible.builtin.import_playbook: infra1.yml
+
+- name: Verify monitoring after all hosts are configured
+  hosts: infra1
+  gather_facts: false
+  tasks:
+    - name: Show monitoring verification context
+      tags: [monitoring, storage, zfs]
+      ansible.builtin.debug:
+        msg: >-
+          Checking monitoring from {{ inventory_hostname }}
+          ({{ ansible_host }}) with tags {{ ansible_run_tags | join(', ') }}.
+          {{ 'Live checks are skipped in check mode.' if ansible_check_mode else '' }}
+
+    - name: Check NAS metrics from the monitoring host
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://{{ hostvars['nas1'].ansible_host }}:9100/metrics"
+        return_content: true
+      register: nas_metrics
+      failed_when: >-
+        'node_disk_read_bytes_total' not in nas_metrics.content or
+        'node_disk_written_bytes_total' not in nas_metrics.content or
+        'fstype="zfs"' not in nas_metrics.content
+
+    - name: Report NAS disk metrics
+      tags: [monitoring]
+      ansible.builtin.debug:
+        msg: >-
+          nas1 exposes disk read, write and ZFS filesystem metrics on port 9100.
+      when: not ansible_check_mode
+
+    - name: Verify SMART data from both NAS disks
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://{{ hostvars['nas1'].ansible_host }}:9633/metrics"
+        return_content: true
+      register: smart_metrics
+      retries: 6
+      delay: 5
+      until: smart_metrics.content | default('') | regex_findall('(?m)^smartctl_device_smart_status[{]') | length == 2
+
+    - name: Report SMART exporter coverage
+      tags: [monitoring]
+      ansible.builtin.debug:
+        msg: >-
+          nas1 exposes SMART status for two disks on port 9633.
+      when: not ansible_check_mode
+
+    - name: Check storage probes from the monitoring host
+      tags: [monitoring, storage]
+      ansible.builtin.uri:
+        url: "http://{{ hostvars[item].ansible_host }}:9100/metrics"
+        return_content: true
+      loop: [nas1, immich]
+      register: storage_sample
+      retries: 4
+      delay: 3
+      until: "'homelab_storage_collected_seconds ' in storage_sample.content | default('')"
+
+    - name: Report storage probe coverage
+      tags: [monitoring, storage]
+      ansible.builtin.debug:
+        msg: >-
+          Storage collection timestamps are available from
+          {{ storage_sample.results | map(attribute='item') | join(', ') }}.
+      when: not ansible_check_mode
+
+    - name: Verify Prometheus ingested the current NAS collection
+      tags: [monitoring, zfs]
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/query?query={{ zfs_query | urlencode }}"
+      vars:
+        zfs_query: 'time() - nas_zfs_collected_seconds{instance="nas1",pool="tank"} < 120'
+      register: zfs_sample
+      retries: 10
+      delay: 5
+      until: zfs_sample.json.data.result | length == 1
+
+    - name: Report ZFS sample age
+      tags: [monitoring, zfs]
+      ansible.builtin.debug:
+        msg: >-
+          The latest tank sample in Prometheus is
+          {{ zfs_sample.json.data.result[0].value[1] | float | round(1) }} seconds old
+          (limit 120 seconds).
+      when: not ansible_check_mode
+
+    - name: Confirm all Node Exporter targets are up
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/query?query={{ exporter_query | urlencode }}"
+      vars:
+        exporter_query: 'up{job="node-exporter",instance=~"infra1|nas1|immich"} == 1'
+      register: targets
+      retries: 12
+      delay: 5
+      until: targets.json.data.result | length == 3
+
+    - name: Report active Node Exporter targets
+      tags: [monitoring]
+      ansible.builtin.debug:
+        msg: >-
+          Prometheus reports Node Exporter up on
+          {{ targets.json.data.result | map(attribute='metric.instance') | sort | join(', ') }}.
+      when: not ansible_check_mode
+
+    - name: Confirm Prometheus has current SMART health for both disks
+      tags: [monitoring]
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/query?query={{ smart_query | urlencode }}"
+      vars:
+        smart_query: 'count by (device) (smartctl_device_smart_status{job="smartctl-exporter",instance="nas1"} and on(job,instance) (up == 1))'
+      register: smart_targets
+      retries: 18
+      delay: 5
+      until: smart_targets.json.data.result | length == 2
+
+    - name: Report disks monitored by Prometheus
+      tags: [monitoring]
+      ansible.builtin.debug:
+        msg: >-
+          Prometheus has current SMART readings for
+          {{ smart_targets.json.data.result | map(attribute='metric.device') | sort | join(', ') }}
+          on nas1.
+      when: not ansible_check_mode

@@ -1,0 +1,10 @@
+# Managed by Ansible. Define all policies in sanoid_datasets.
+{% for dataset in sanoid_datasets %}
+[{{ dataset.name }}]
+{% for period in ['frequently', 'hourly', 'daily', 'weekly', 'monthly', 'yearly'] %}
+    {{ period }} = {{ dataset[period] | default(0) }}
+{% endfor %}
+    autosnap = yes
+    autoprune = yes
+
+{% endfor %}

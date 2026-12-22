@@ -1,8 +1,15 @@
 - name: Configure Immich host
   hosts: immich
   become: true
+  vars:
+    ansible_become_password: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BECOME_PASSWORD') }}"
+    storage_probe: immich
 
   roles:
     - docker
     - nfs-client
     - immich
+    - role: node-exporter
+      tags: [monitoring, storage, node-exporter]
+    - role: storage-monitoring
+      tags: [monitoring, storage]

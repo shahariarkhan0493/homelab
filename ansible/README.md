@@ -8,18 +8,29 @@ Run the following commands to check:
 
 ## Deployment
 
+Run from the Ansible directory with the environment exported. The full site
+run configures nas1, immich and infra1 in order, then checks exporter
+connectivity and Prometheus ingestion from infra1. Each host playbook can
+also run independently. The monitoring tag assumes the applications and
+Docker are already installed and skips Sanoid policy changes.
+
 ```sh
 # Deploy everything
 ansible-playbook playbooks/site.yml
 
-# Configure NAS only
+# Deploy individual hosts
 ansible-playbook playbooks/nas1.yml
+ansible-playbook playbooks/immich.yml
+ansible-playbook playbooks/infra1.yml
 
 # Configure monitoring across all hosts
 ansible-playbook playbooks/site.yml --tags monitoring
 
 # Configure snapshots only
 ansible-playbook playbooks/nas1.yml --tags snapshots
+
+# Deploy storage monitoring
+ansible-playbook playbooks/site.yml --tags storage
 ```
 
 ## Grafana SMART email
@@ -51,7 +62,7 @@ Only Grafana settings go to the remote Compose environment. Ansible mounts the p
 
 ## Storage services and backup freshness
 
-With the environment above exported, run `ansible-playbook playbooks/infra1.yml --tags storage`.
+With the environment above exported, run `ansible-playbook playbooks/site.yml --tags storage`.
 The play targets nas1, immich and infra1. It assumes Debian Node Exporter on the
 two storage probe hosts and an existing monitoring stack on infra1.
 
@@ -74,9 +85,19 @@ sample has its own alert for each host.
   checks, export clients, VM IDs or backup schedules. Grafana provisions the
   Storage folder and routes firing and resolved messages via NAS Brevo.
 
-Run `ansible-playbook playbooks/infra1.yml --tags snapshots` to apply the
-Immich Sanoid policy, refresh the NAS probe and provision Grafana. Sanoid
-retains 2 daily, 2 weekly and 4 monthly snapshots of tank/immich, including
-the current period in each count. Hourly snapshots are disabled for Immich.
-The NAS Brevo warning waits five minutes past the 30-hour freshness limit.
-Snapshots share the pool with the originals and cannot recover a lost pool.
+### Sanoid retention
+
+Edit `sanoid_datasets` in `playbooks/nas1.yml`. The role manages the entire
+`/etc/sanoid/sanoid.conf` and backs up the previous file when it changes.
+List every managed dataset here. Omitted retention periods default to zero.
+
+| Dataset | Hourly | Daily | Weekly | Monthly |
+| --- | ---: | ---: | ---: | ---: |
+| tank/documents | 24 | 7 | 4 | 6 |
+| tank/immich | 0 | 2 | 2 | 4 |
+
+Preview with `ansible-playbook playbooks/nas1.yml --tags snapshots --check --diff`.
+Remove the check flags to apply. The existing NAS probe picks up snapshots
+on its next run. Use the site storage command above to update probes and
+Grafana together. Snapshots share the pool with the originals and cannot
+recover a lost pool.

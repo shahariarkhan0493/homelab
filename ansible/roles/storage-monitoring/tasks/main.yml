@@ -48,11 +48,10 @@
     state: "{{ 'restarted' if storage_timer.changed else 'started' }}"
     enabled: true
 
-- name: Verify storage samples from infra1
-  delegate_to: infra1
+- name: Verify storage samples locally
   become: false
   ansible.builtin.uri:
-    url: "http://{{ hostvars[inventory_hostname].ansible_host }}:9100/metrics"
+    url: "http://127.0.0.1:9100/metrics"
     return_content: true
   register: storage_sample
   retries: 4

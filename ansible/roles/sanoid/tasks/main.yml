@@ -1,0 +1,51 @@
+- name: Require at least one policy and unique dataset names
+  ansible.builtin.assert:
+    that:
+      - sanoid_datasets | length > 0
+      - sanoid_datasets | map(attribute='name') | unique(case_sensitive=true) | length == sanoid_datasets | length
+
+- name: Check dataset names and non-negative retention counts
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-zA-Z0-9_./:-]+$')
+      - item.keys() | difference(['name', 'frequently', 'hourly', 'daily', 'weekly', 'monthly', 'yearly']) | length == 0
+      - counts | reject('integer') | list | length == 0
+      - counts | min > -1
+      - counts | sum > 0
+  vars:
+    counts: "{{ item | dict2items | rejectattr('key', 'equalto', 'name') | map(attribute='value') | list }}"
+  loop: "{{ sanoid_datasets }}"
+
+- name: Verify each dataset exists before replacing the policy
+  ansible.builtin.command:
+    argv: [zfs, list, -H, -o, name, "{{ item.name }}"]
+  loop: "{{ sanoid_datasets }}"
+  changed_when: false
+  check_mode: false
+
+- name: Ensure Sanoid is installed
+  ansible.builtin.apt:
+    name: sanoid
+    state: present
+
+- name: Manage all Sanoid dataset policies together
+  ansible.builtin.template:
+    src: sanoid.conf.j2
+    dest: /etc/sanoid/sanoid.conf
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  register: sanoid_config
+
+- name: Enable the existing Sanoid schedule
+  ansible.builtin.systemd_service:
+    name: sanoid.timer
+    enabled: true
+    state: started
+
+- name: Take due snapshots immediately after a policy change
+  ansible.builtin.command: sanoid --take-snapshots --force-update --verbose
+  environment:
+    TZ: UTC
+  when: sanoid_config.changed

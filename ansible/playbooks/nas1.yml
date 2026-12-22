@@ -1,0 +1,29 @@
+- name: Configure NAS storage and monitoring
+  hosts: nas1
+  become: true
+  vars:
+    ansible_become_password: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BECOME_PASSWORD') }}"
+    storage_probe: nas
+    sanoid_datasets:
+      - name: tank/documents
+        hourly: 24
+        daily: 7
+        weekly: 4
+        monthly: 6
+      - name: tank/immich
+        hourly: 0
+        daily: 2
+        weekly: 2
+        monthly: 4
+
+  roles:
+    - role: node-exporter
+      tags: [monitoring, node-exporter, storage, zfs]
+    - role: smartctl-exporter
+      tags: [monitoring, smartctl-exporter]
+    - role: zfs-monitoring
+      tags: [monitoring, zfs]
+    - role: sanoid
+      tags: [snapshots]
+    - role: storage-monitoring
+      tags: [monitoring, storage]

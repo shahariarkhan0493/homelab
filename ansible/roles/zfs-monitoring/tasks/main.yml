@@ -21,15 +21,3 @@
     name: nas-zfs.timer
     enabled: true
     state: "{{ 'restarted' if zfs_files.changed else 'started' }}"
-
-- name: Verify Prometheus ingested the current NAS collection
-  delegate_to: infra1
-  become: false
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:9090/api/v1/query?query={{ zfs_query | urlencode }}"
-  vars:
-    zfs_query: 'time() - nas_zfs_collected_seconds{instance="nas1",pool="tank"} < 120'
-  register: zfs_sample
-  retries: 10
-  delay: 5
-  until: zfs_sample.json.data.result | length == 1
