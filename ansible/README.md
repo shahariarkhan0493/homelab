@@ -15,6 +15,13 @@ also run independently. The monitoring tag assumes the applications and
 Docker are already installed and skips Sanoid policy changes.
 
 ```sh
+# Ensure .env loads 
+set -a
+source .env
+set +a
+```
+
+```sh
 # Deploy everything
 ansible-playbook playbooks/site.yml
 
