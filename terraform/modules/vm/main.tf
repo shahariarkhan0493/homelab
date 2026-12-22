@@ -77,10 +77,23 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 
   agent {
-    enabled = false
+    enabled = var.config.guest_agent_enabled
 
     wait_for_ip {
       disabled = !local.settings.wait_for_guest_ip
+    }
+  }
+
+  bios    = var.config.bios
+  machine = var.config.machine
+
+  dynamic "efi_disk" {
+    for_each = var.config.bios == "ovmf" ? [1] : []
+
+    content {
+      datastore_id      = local.settings.disk_datastore
+      type              = "4m"
+      pre_enrolled_keys = false
     }
   }
 

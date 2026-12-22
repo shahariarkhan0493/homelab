@@ -71,6 +71,10 @@ variable "vms" {
     username            = optional(string)
     password            = optional(string)
     ssh_public_key_path = optional(string)
+
+    bios                = optional(string)
+    machine             = optional(string)
+    guest_agent_enabled = optional(bool, false)
   }))
 
   validation {
