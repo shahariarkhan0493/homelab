@@ -1,0 +1,9 @@
+[Unit]
+Description=Collect tank metrics for Node Exporter
+After=zfs.target
+
+[Service]
+Type=oneshot
+StateDirectory=nas-zfs
+ExecStart=/usr/bin/python3 /usr/local/lib/nas-zfs.py
+TimeoutStartSec=45

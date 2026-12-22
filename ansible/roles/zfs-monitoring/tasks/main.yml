@@ -1,0 +1,35 @@
+- name: Install ZFS metrics collector and schedule
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - { src: collect.py, dest: /usr/local/lib/nas-zfs.py }
+    - { src: nas-zfs.service, dest: /etc/systemd/system/nas-zfs.service }
+    - { src: nas-zfs.timer, dest: /etc/systemd/system/nas-zfs.timer }
+  register: zfs_files
+
+- name: Collect initial ZFS metrics
+  ansible.builtin.systemd_service:
+    name: nas-zfs.service
+    daemon_reload: true
+    state: started
+  changed_when: false
+
+- name: Schedule regular ZFS metrics collection
+  ansible.builtin.systemd_service:
+    name: nas-zfs.timer
+    enabled: true
+    state: "{{ 'restarted' if zfs_files.changed else 'started' }}"
+
+- name: Verify Prometheus ingested the current NAS collection
+  delegate_to: infra1
+  become: false
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:9090/api/v1/query?query={{ zfs_query | urlencode }}"
+  vars:
+    zfs_query: 'time() - nas_zfs_collected_seconds{instance="nas1",pool="tank"} < 120'
+  register: zfs_sample
+  retries: 10
+  delay: 5
+  until: zfs_sample.json.data.result | length == 1

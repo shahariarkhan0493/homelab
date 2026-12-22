@@ -9,6 +9,8 @@
   roles:
     - node-exporter
     - smartctl-exporter
+    - role: zfs-monitoring
+      tags: [zfs]
 
 - name: Configure infra1 host
   hosts: infra1
@@ -53,7 +55,7 @@
     - role: prometheus
       tags: [monitoring, prometheus]
     - role: grafana
-      tags: [monitoring, grafana]
+      tags: [monitoring, grafana, zfs]
     - role: uptime-kuma
       tags: [monitoring, uptime-kuma]
     - role: artis3n.tailscale.machine

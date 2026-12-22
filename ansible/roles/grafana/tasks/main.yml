@@ -91,6 +91,8 @@
     - { src: dashboards.yml, dest: provisioning/dashboards/nas.yml }
     - { src: nas-smart.json, dest: dashboards/nas-smart.json }
     - { src: smart-alerts.yml, dest: provisioning/alerting/smart.yml }
+    - { src: nas-zfs.json, dest: dashboards/nas-zfs.json }
+    - { src: zfs-alerts.yml, dest: provisioning/alerting/zfs.yml }
   register: nas_grafana
 
 - name: Start Grafana container

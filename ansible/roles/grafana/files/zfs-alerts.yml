@@ -1,0 +1,520 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: NAS ZFS
+  folder: Storage
+  interval: 1m
+  rules:
+  - uid: nas-zfs-online
+    title: ZFS pool not online
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: nas_zfs_online{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: lt
+            params:
+            - 1
+    noDataState: NoData
+    execErrState: Error
+    for: 2m
+    labels:
+      service: nas-zfs
+      severity: critical
+    annotations:
+      summary: nas1 · tank · ZFS pool not online
+      __dashboardUid__: nas-zfs
+      __panelId__: '1'
+  - uid: nas-zfs-mirror
+    title: Fewer than two online mirror members
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: nas_zfs_mirror_members_online{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: lt
+            params:
+            - 2
+    noDataState: NoData
+    execErrState: Error
+    for: 2m
+    labels:
+      service: nas-zfs
+      severity: critical
+    annotations:
+      summary: nas1 · tank · Fewer than two online mirror members
+      __dashboardUid__: nas-zfs
+      __panelId__: '6'
+  - uid: nas-zfs-errors
+    title: ZFS disk errors
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: nas_zfs_errors{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: NoData
+    execErrState: Error
+    for: 2m
+    labels:
+      service: nas-zfs
+      severity: critical
+    annotations:
+      summary: nas1 · tank · ZFS disk errors · {{ $labels.disk }} · {{ $labels.kind }}
+      __dashboardUid__: nas-zfs
+      __panelId__: '7'
+  - uid: nas-zfs-data
+    title: ZFS permanent data errors
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: nas_zfs_data_errors{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: NoData
+    execErrState: Error
+    for: 2m
+    labels:
+      service: nas-zfs
+      severity: critical
+    annotations:
+      summary: nas1 · tank · ZFS permanent data errors
+      __dashboardUid__: nas-zfs
+      __panelId__: '8'
+  - uid: nas-zfs-scrub
+    title: ZFS scrub reported errors
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: nas_zfs_scrub_errors{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: NoData
+    execErrState: Error
+    for: 2m
+    labels:
+      service: nas-zfs
+      severity: critical
+    annotations:
+      summary: nas1 · tank · ZFS scrub reported errors
+      __dashboardUid__: nas-zfs
+      __panelId__: '12'
+  - uid: nas-zfs-overdue
+    title: No clean ZFS scrub in 35 days
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: time() - nas_zfs_scrub_success_seconds{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: gt
+            params:
+            - 3024000
+    noDataState: NoData
+    execErrState: Error
+    for: 5m
+    labels:
+      service: nas-zfs
+      severity: warning
+    annotations:
+      summary: nas1 · tank · No clean ZFS scrub in 35 days
+      __dashboardUid__: nas-zfs
+      __panelId__: '10'
+  - uid: nas-zfs-space
+    title: ZFS pool above 80%
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: 100 * nas_zfs_allocated_bytes{instance="nas1",pool="tank"} / nas_zfs_size_bytes{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: gt
+            params:
+            - 80
+    noDataState: NoData
+    execErrState: Error
+    for: 10m
+    labels:
+      service: nas-zfs
+      severity: warning
+    annotations:
+      summary: nas1 · tank · ZFS pool above 80%
+      __dashboardUid__: nas-zfs
+      __panelId__: '2'
+  - uid: nas-zfs-full
+    title: ZFS pool above 90%
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: 100 * nas_zfs_allocated_bytes{instance="nas1",pool="tank"} / nas_zfs_size_bytes{instance="nas1",pool="tank"}
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: gt
+            params:
+            - 90
+    noDataState: NoData
+    execErrState: Error
+    for: 5m
+    labels:
+      service: nas-zfs
+      severity: critical
+    annotations:
+      summary: nas1 · tank · ZFS pool above 90%
+      __dashboardUid__: nas-zfs
+      __panelId__: '2'
+  - uid: nas-zfs-stale
+    title: ZFS collection stale or missing
+    notification_settings:
+      receiver: NAS Brevo
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        expr: (time() - nas_zfs_collected_seconds{instance="nas1",pool="tank"}) or on() vector(999999)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 0
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+          operator:
+            type: and
+          evaluator:
+            type: gt
+            params:
+            - 180
+    noDataState: NoData
+    execErrState: Error
+    for: 2m
+    labels:
+      service: nas-zfs
+      severity: critical
+    annotations:
+      summary: nas1 · tank · ZFS collection stale or missing
+      __dashboardUid__: nas-zfs
+      __panelId__: '5'
