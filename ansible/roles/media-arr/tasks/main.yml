@@ -1,0 +1,71 @@
+- name: Report Arr preparation plan
+  ansible.builtin.debug:
+    msg:
+      - "Preparing media applications on {{ inventory_hostname }}."
+      - "Project directory: {{ arr_project_dir }}"
+      - "Media storage: {{ arr_media_mount }}"
+
+- name: Verify expected NAS mount before preparing applications
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --mountpoint
+      - "{{ arr_media_mount }}"
+      - --source
+      - "{{ arr_nfs_source }}"
+      - --types
+      - nfs,nfs4
+  register: arr_mount_check
+  changed_when: false
+  check_mode: false
+
+- name: Report verified NAS mount
+  ansible.builtin.debug:
+    var: arr_mount_check.stdout_lines
+
+- name: Verify media identity
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import pwd
+
+        account = pwd.getpwnam("media")
+        assert account.pw_uid == {{ arr_uid }}, "Unexpected media UID"
+        assert account.pw_gid == {{ arr_gid }}, "Unexpected media GID"
+        print(f"media identity verified: UID={account.pw_uid}, GID={account.pw_gid}")
+  register: arr_identity_check
+  changed_when: false
+  check_mode: false
+
+- name: Report verified media identity
+  ansible.builtin.debug:
+    var: arr_identity_check.stdout
+
+- name: Create Compose project directory
+  ansible.builtin.file:
+    path: "{{ arr_project_dir }}"
+    state: directory
+    owner: root
+    group: media
+    mode: "0750"
+
+- name: Create persistent application directories
+  ansible.builtin.file:
+    path: "{{ arr_project_dir }}/{{ item }}"
+    state: directory
+    owner: "{{ 'root' if item == 'gluetun' else 'media' }}"
+    group: "{{ 'root' if item == 'gluetun' else 'media' }}"
+    mode: "0750"
+  loop: "{{ arr_services }}"
+  loop_control:
+    label: "{{ arr_project_dir }}/{{ item }}"
+
+- name: Create separate Jellyfin cache directory
+  ansible.builtin.file:
+    path: "{{ arr_project_dir }}/jellyfin-cache"
+    state: directory
+    owner: media
+    group: media
+    mode: "0750"

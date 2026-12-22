@@ -1,0 +1,17 @@
+arr_project_dir: /opt/media
+arr_media_mount: /mnt/nas1/media
+arr_nfs_source: 192.168.1.3:/tank/media
+
+arr_uid: 2000
+arr_gid: 2000
+
+# These are made in a single docker-compose.yml file
+arr_services:
+  - gluetun
+  - qbittorrent
+  - prowlarr
+  - radarr
+  - sonarr
+  - nzbget
+  - jellyfin
+  - bazarr

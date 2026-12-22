@@ -273,5 +273,11 @@
           - "NAS storage mounted at /mnt/nas1/media."
           - "Media identity: UID/GID 2000."
           - "Future container storage path: /data/nas1."
-          - "GPU changes and the maintenance window remain pending."
       tags: [media-mount]
+
+    - name: Prepare Arr stack
+      ansible.builtin.include_role:
+        name: media-arr
+        apply:
+          tags: [media-arr]
+      tags: [media-arr]
