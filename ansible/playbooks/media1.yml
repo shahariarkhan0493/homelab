@@ -1,0 +1,11 @@
+- name: Configure media1 host
+  hosts: media1
+  become: true
+
+  roles:
+    - role: qemu-guest-agent
+      tags: [guest-agent]
+    - role: docker
+    - role: nfs-client
+    - role: node-exporter
+      tags: [monitoring, node-exporter]
