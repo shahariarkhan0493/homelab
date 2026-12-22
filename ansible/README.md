@@ -47,7 +47,8 @@ sample has its own alert for each host.
   Immich checks TCP 2049 and 445, the NFS mount source and read-write option,
   and access to the six .immich markers inside immich_server. These checks do
   not authenticate an SMB user or create test files.
-- The hourly Sanoid snapshot for tank/documents has a two-hour limit.
+- Hourly snapshots for tank/documents have a two-hour limit. Daily snapshots
+  for tank/immich have a 30-hour limit.
   Daily Proxmox VM 100 backups need a nonempty archive and a matching completion
   log. Immich database dumps must be nonempty and unchanged for five minutes.
   Both have a 30-hour limit. Freshness does not validate restores or cover
@@ -55,3 +56,10 @@ sample has its own alert for each host.
 - Update storage.py and storage-alerts.yml together if changing expected
   checks, export clients, VM IDs or backup schedules. Grafana provisions the
   Storage folder and routes firing and resolved messages via NAS Brevo.
+
+Run `ansible-playbook playbooks/infra1.yml --tags snapshots` to apply the
+Immich Sanoid policy, refresh the NAS probe and provision Grafana. Sanoid
+retains 2 daily, 2 weekly and 4 monthly snapshots of tank/immich, including
+the current period in each count. Hourly snapshots are disabled for Immich.
+The NAS Brevo warning waits five minutes past the 30-hour freshness limit.
+Snapshots share the pool with the originals and cannot recover a lost pool.

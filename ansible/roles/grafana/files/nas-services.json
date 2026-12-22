@@ -246,7 +246,7 @@
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 8,
+        "w": 6,
         "h": 5
       },
       "datasource": {
@@ -304,13 +304,77 @@
       }
     },
     {
+      "id": 12,
+      "title": "Immich daily · age",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - homelab_storage_last_seconds{job=\"node-exporter\",instance=\"nas1\",source=\"Immich daily\"}",
+          "legendFormat": "Immich daily",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 108000
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No samples"
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
       "id": 5,
       "title": "Immich database · age",
       "type": "stat",
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 5,
-        "w": 8,
+        "w": 6,
         "h": 5
       },
       "datasource": {
@@ -372,9 +436,9 @@
       "title": "Proxmox VM 100 · age",
       "type": "stat",
       "gridPos": {
-        "x": 16,
+        "x": 18,
         "y": 5,
-        "w": 8,
+        "w": 6,
         "h": 5
       },
       "datasource": {
@@ -438,7 +502,7 @@
       "gridPos": {
         "x": 0,
         "y": 10,
-        "w": 8,
+        "w": 6,
         "h": 5
       },
       "datasource": {
@@ -503,13 +567,84 @@
       }
     },
     {
+      "id": 13,
+      "title": "Latest · Immich daily",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 10,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "homelab_storage_last_seconds{job=\"node-exporter\",instance=\"nas1\",source=\"Immich daily\"} * 1000",
+          "legendFormat": "Immich daily",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsLocal",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No samples",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Missing",
+                  "color": "red"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
       "id": 8,
       "title": "Latest · Immich database",
       "type": "stat",
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 10,
-        "w": 8,
+        "w": 6,
         "h": 5
       },
       "datasource": {
@@ -578,9 +713,9 @@
       "title": "Latest · Proxmox VM 100",
       "type": "stat",
       "gridPos": {
-        "x": 16,
+        "x": 18,
         "y": 10,
-        "w": 8,
+        "w": 6,
         "h": 5
       },
       "datasource": {

@@ -73,11 +73,14 @@ def completed_vms():
 if role == 'nas':
     check('NFS exports', exports)
     check('SMB documents', smb)
-    snaps = run('zfs', 'list', '-Hpr', '-t', 'snapshot', '-o', 'name,creation',
-                'tank/documents')
-    latest('Documents hourly', (int(row.split('\t')[1]) for row in snaps.splitlines()
-                                if row.startswith('tank/documents@autosnap_')
-                                and row.split('\t')[0].endswith('_hourly')))
+    for dataset, label, suffix in [
+        ('tank/documents', 'Documents hourly', '_hourly'),
+        ('tank/immich', 'Immich daily', '_daily'),
+    ]:
+        snaps = run('zfs', 'list', '-Hpr', '-t', 'snapshot', '-o', 'name,creation', dataset)
+        latest(label, (int(row.split('\t')[1]) for row in snaps.splitlines()
+                       if row.startswith(dataset + '@autosnap_')
+                       and row.split('\t')[0].endswith(suffix)))
     latest('Proxmox VM 100', completed_vms())
     latest('Immich database', (p.stat().st_mtime for p in Path('/tank/immich/backups').glob(
         'immich-db-backup-*.sql.gz') if p.stat().st_size and time.time() - p.stat().st_mtime > 300))

@@ -11,8 +11,10 @@
     - smartctl-exporter
     - role: zfs-monitoring
       tags: [zfs]
+    - role: sanoid-immich
+      tags: [storage, snapshots]
     - role: storage-monitoring
-      tags: [storage]
+      tags: [storage, snapshots]
       vars:
         storage_probe: nas
 
@@ -72,7 +74,7 @@
     - role: prometheus
       tags: [monitoring, prometheus, storage]
     - role: grafana
-      tags: [monitoring, grafana, zfs, storage]
+      tags: [monitoring, grafana, zfs, storage, snapshots]
     - role: uptime-kuma
       tags: [monitoring, uptime-kuma]
     - role: artis3n.tailscale.machine
