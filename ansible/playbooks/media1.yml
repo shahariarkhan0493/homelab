@@ -8,6 +8,14 @@
   tags: [media-storage]
 
   tasks:
+    - name: Show NAS preparation plan
+      ansible.builtin.debug:
+        msg:
+          - "Preparing tank/media on {{ inventory_hostname }}."
+          - "Quota: 1.5 TB including downloads and snapshots."
+          - "Media identity: UID/GID 2000."
+          - "NFS access restricted to media1 at 192.168.1.6."
+
     - name: Create media group
       ansible.builtin.group:
         name: media
@@ -31,6 +39,13 @@
       changed_when: false
       check_mode: false
 
+    - name: Report dataset creation decision
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'tank/media already exists; checking its configuration.'
+             if 'tank/media' in media_zfs_filesystems.stdout_lines
+             else 'tank/media does not exist; creating it.' }}
+
     - name: Create media dataset
       ansible.builtin.command:
         argv:
@@ -51,6 +66,12 @@
       register: media_zfs_quota
       changed_when: false
 
+    - name: Report current and desired quota
+      ansible.builtin.debug:
+        msg:
+          - "Current quota: {{ media_zfs_quota.stdout | trim }} bytes."
+          - "Desired quota: 1500000000000 bytes."
+
     - name: Enforce media dataset quota
       ansible.builtin.command:
         argv: [zfs, set, quota=1500000000000, tank/media]
@@ -66,7 +87,12 @@
           - tank/media
           - --types
           - zfs
+      register: media_zfs_mount
       changed_when: false
+
+    - name: Report verified ZFS mount
+      ansible.builtin.debug:
+        var: media_zfs_mount.stdout_lines
 
     - name: Create media directories
       ansible.builtin.file:
@@ -91,6 +117,40 @@
       loop_control:
         label: "/tank/media{{ item }}"
 
+    - name: Ensure NFS exports directory exists
+      ansible.builtin.file:
+        path: /etc/exports.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Configure media NFS export
+      ansible.builtin.copy:
+        dest: /etc/exports.d/media.exports
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by Ansible: media1 access to media storage
+          /tank/media 192.168.1.6(rw,sync,no_subtree_check,root_squash)
+      register: media_nfs_export
+
+    - name: Apply changed NFS exports
+      ansible.builtin.command:
+        argv: [exportfs, -ra]
+      when: media_nfs_export.changed
+
+    - name: Read active NFS exports
+      ansible.builtin.command:
+        argv: [exportfs, -v]
+      register: media_active_exports
+      changed_when: false
+
+    - name: Report active NFS exports
+      ansible.builtin.debug:
+        var: media_active_exports.stdout_lines
+
     - name: Read final media dataset properties
       ansible.builtin.command:
         argv:
@@ -102,13 +162,16 @@
       register: media_dataset_properties
       changed_when: false
 
+    - name: Report final media dataset properties
+      ansible.builtin.debug:
+        var: media_dataset_properties.stdout_lines
+
     - name: Report NAS preparation completion
       ansible.builtin.debug:
         msg:
           - "Media dataset and directories prepared."
-          - "NFS export configured for media1 at 192.168.1.6."
-          - "Root squashing enabled; applications must use the media identity."
-          - "Monthly snapshot policy is managed through nas1.yml."
+          - "NFS export configured for 192.168.1.6 with root squashing."
+          - "Monthly snapshot policy remains managed through nas1.yml."
 
 - name: Configure media1 host
   hosts: media1
@@ -126,3 +189,89 @@
 
     - role: node-exporter
       tags: [monitoring, node-exporter]
+
+  tasks:
+    - name: Create matching media group
+      ansible.builtin.group:
+        name: media
+        gid: 2000
+        state: present
+      tags: [media-mount]
+
+    - name: Create matching media service account
+      ansible.builtin.user:
+        name: media
+        uid: 2000
+        group: media
+        home: /nonexistent
+        create_home: false
+        shell: /usr/sbin/nologin
+        state: present
+      tags: [media-mount]
+
+    - name: Create NAS mount parent directory
+      ansible.builtin.file:
+        path: /mnt/nas1
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      tags: [media-mount]
+
+    - name: Mount media storage and configure fstab
+      ansible.posix.mount:
+        src: 192.168.1.3:/tank/media
+        path: /mnt/nas1/media
+        fstype: nfs
+        opts: rw,hard,_netdev,nosuid,nodev
+        state: mounted
+        backup: true
+      tags: [media-mount]
+
+    - name: Verify expected NFS mount
+      ansible.builtin.command:
+        argv:
+          - findmnt
+          - --mountpoint
+          - /mnt/nas1/media
+          - --source
+          - 192.168.1.3:/tank/media
+          - --types
+          - nfs,nfs4
+      register: media_nfs_mount
+      changed_when: false
+      tags: [media-mount]
+
+    - name: Verify media account can access library directories
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - media
+          - --
+          - ls
+          - -ld
+          - /mnt/nas1/media/library/movies
+          - /mnt/nas1/media/library/tv
+      register: media_library_access
+      changed_when: false
+      tags: [media-mount]
+
+    - name: Report verified NFS mount
+      ansible.builtin.debug:
+        var: media_nfs_mount.stdout_lines
+      tags: [media-mount]
+
+    - name: Report media library access
+      ansible.builtin.debug:
+        var: media_library_access.stdout_lines
+      tags: [media-mount]
+
+    - name: Report media mount readiness
+      ansible.builtin.debug:
+        msg:
+          - "NAS storage mounted at /mnt/nas1/media."
+          - "Media identity: UID/GID 2000."
+          - "Future container storage path: /data/nas1."
+          - "GPU changes and the maintenance window remain pending."
+      tags: [media-mount]
