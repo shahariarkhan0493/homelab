@@ -100,7 +100,7 @@
         state: directory
         owner: media
         group: media
-        mode: "2770"
+        mode: "{{ '2771' if item == '' else '2770' }}"
       loop:
         - ""
         - /torrents
