@@ -13,5 +13,4 @@ arr_services:
   - radarr
   - sonarr
   - nzbget
-  - jellyfin
   - bazarr

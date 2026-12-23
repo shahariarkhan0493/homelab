@@ -61,11 +61,3 @@
   loop: "{{ arr_services }}"
   loop_control:
     label: "{{ arr_project_dir }}/{{ item }}"
-
-- name: Create separate Jellyfin cache directory
-  ansible.builtin.file:
-    path: "{{ arr_project_dir }}/jellyfin-cache"
-    state: directory
-    owner: media
-    group: media
-    mode: "0750"
