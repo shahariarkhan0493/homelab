@@ -1,3 +1,4 @@
+# Preparation stage
 - name: Report Arr preparation plan
   ansible.builtin.debug:
     msg:
@@ -61,3 +62,85 @@
   loop: "{{ arr_services }}"
   loop_control:
     label: "{{ arr_project_dir }}/{{ item }}"
+
+# Deployment stage
+- name: Copy media Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ arr_project_dir }}/docker-compose.yml"
+    owner: root
+    group: media
+    mode: "0640"
+
+- name: Copy private media environment
+  ansible.builtin.copy:
+    src: .env
+    dest: "{{ arr_project_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Validate Compose configuration
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - .env
+      - config
+      - --quiet
+    chdir: "{{ arr_project_dir }}"
+  changed_when: false
+  no_log: true
+
+- name: Verify NAS mount immediately before startup
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --mountpoint
+      - "{{ arr_media_mount }}"
+      - --source
+      - "{{ arr_nfs_source }}"
+      - --types
+      - nfs,nfs4
+  changed_when: false
+
+- name: Start core media services and VPN
+  community.docker.docker_compose_v2:
+    project_src: "{{ arr_project_dir }}"
+    state: present
+    services:
+      - gluetun
+      - prowlarr
+      - radarr
+      - sonarr
+      - nzbget
+      - bazarr
+    pull: missing
+    wait: true
+    wait_timeout: 180
+  no_log: true
+
+- name: Read media container status
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - ps
+    chdir: "{{ arr_project_dir }}"
+  register: arr_container_status
+  changed_when: false
+
+- name: Report media container status
+  ansible.builtin.debug:
+    var: arr_container_status.stdout_lines
+
+- name: Report startup checkpoint
+  ansible.builtin.debug:
+    msg:
+      - "Core media services and Gluetun started."
+      - "qBittorrent remains stopped until VPN configuration is verified."
+      - "Jellyfin remains a separate deployment."
+      - "Automatic boot startup and GPU maintenance remain pending."
