@@ -1,0 +1,97 @@
+- name: Configure qBittorrent
+  no_log: true
+  when: not ansible_check_mode
+  vars:
+    qb_credentials: "{{ qb_env.stdout | from_json }}"
+  block:
+    - name: Read qBittorrent credentials from environment file
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json
+            import shlex
+            import sys
+            from pathlib import Path
+
+            credentials = {}
+            for line in Path(sys.argv[1]).read_text().splitlines():
+                key, separator, value = line.partition("=")
+                key = key.strip()
+                if separator and key in {"QBITTORRENT_USER", "QBITTORRENT_PASS"}:
+                    credentials[key] = shlex.split(value.strip(), comments=True)[0]
+            print(json.dumps(credentials))
+          - "{{ arr_project_dir }}/.env"
+      register: qb_env
+      changed_when: false
+
+    - name: Log in to qBittorrent
+      ansible.builtin.uri:
+        url: "{{ arr_qbittorrent_url }}/api/v2/auth/login"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          username: "{{ qb_credentials.QBITTORRENT_USER }}"
+          password: "{{ qb_credentials.QBITTORRENT_PASS }}"
+        headers:
+          Referer: "{{ arr_qbittorrent_url }}/"
+        status_code: [200, 204]
+        use_proxy: false
+      register: qb_login
+      failed_when: qb_login.cookies_string | default('') | length == 0
+      changed_when: false
+
+    - name: Apply download, VPN and seeding settings
+      ansible.builtin.uri:
+        url: "{{ arr_qbittorrent_url }}/api/v2/app/setPreferences"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          json: "{{ arr_qbittorrent_preferences | to_json }}"
+        headers:
+          Cookie: "{{ qb_login.cookies_string }}"
+          Referer: "{{ arr_qbittorrent_url }}/"
+        use_proxy: false
+      changed_when: true
+
+    - name: Read categories to choose create or update
+      ansible.builtin.uri:
+        url: "{{ arr_qbittorrent_url }}/api/v2/torrents/categories"
+        headers:
+          Cookie: "{{ qb_login.cookies_string }}"
+          Referer: "{{ arr_qbittorrent_url }}/"
+        return_content: true
+        use_proxy: false
+      register: qb_categories
+      changed_when: false
+
+    - name: Create or update download categories
+      ansible.builtin.uri:
+        url: "{{ arr_qbittorrent_url }}/api/v2/torrents/{{ 'editCategory' if item.key in qb_categories.json else 'createCategory' }}"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          category: "{{ item.key }}"
+          savePath: "{{ item.value }}"
+        headers:
+          Cookie: "{{ qb_login.cookies_string }}"
+          Referer: "{{ arr_qbittorrent_url }}/"
+        use_proxy: false
+      loop: "{{ arr_qbittorrent_categories | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      changed_when: true
+
+  always:
+    - name: Log out of qBittorrent
+      ansible.builtin.uri:
+        url: "{{ arr_qbittorrent_url }}/api/v2/auth/logout"
+        method: POST
+        headers:
+          Cookie: "{{ qb_login.cookies_string }}"
+          Referer: "{{ arr_qbittorrent_url }}/"
+        status_code: [200, 204]
+        use_proxy: false
+      when: qb_login is defined and qb_login.cookies_string | default('') | length > 0
+      changed_when: false

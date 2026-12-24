@@ -113,6 +113,7 @@
     state: present
     services:
       - gluetun
+      - qbittorrent
       - prowlarr
       - radarr
       - sonarr
@@ -122,6 +123,9 @@
     wait: true
     wait_timeout: 180
   no_log: true
+
+- name: Configure qBittorrent application settings
+  ansible.builtin.import_tasks: qbittorrent.yml
 
 - name: Read media container status
   ansible.builtin.command:
@@ -141,6 +145,4 @@
   ansible.builtin.debug:
     msg:
       - "Core media services and Gluetun started."
-      - "qBittorrent remains stopped until VPN configuration is verified."
       - "Jellyfin remains a separate deployment."
-      - "Automatic boot startup and GPU maintenance remain pending."

@@ -2,6 +2,34 @@ arr_project_dir: /opt/media
 arr_media_mount: /mnt/nas1/media
 arr_nfs_source: 192.168.1.3:/tank/media
 
+arr_qbittorrent_save_path: /data/nas1/torrents
+arr_qbittorrent_interface: tun0
+arr_qbittorrent_url: "http://{{ ansible_host }}:8080"
+
+arr_qbittorrent_preferences:
+  save_path: "{{ arr_qbittorrent_save_path }}"
+  temp_path_enabled: false
+  current_network_interface: "{{ arr_qbittorrent_interface }}"
+  current_interface_address: ""
+  upnp: false
+  random_port: false
+  queueing_enabled: true
+  max_active_downloads: 2
+  max_active_uploads: 3
+  max_active_torrents: 5
+  dont_count_slow_torrents: false
+  max_ratio_enabled: true
+  max_ratio: 1.0
+  max_seeding_time_enabled: true
+  max_seeding_time: 10080  # Seven days in minutes
+  max_inactive_seeding_time_enabled: false
+  share_limits_mode: MatchAny
+  max_ratio_act: 0  # Stop without deleting files
+
+arr_qbittorrent_categories:
+  movies: /data/nas1/torrents/movies
+  tv: /data/nas1/torrents/tv
+
 arr_uid: 2000
 arr_gid: 2000
 
