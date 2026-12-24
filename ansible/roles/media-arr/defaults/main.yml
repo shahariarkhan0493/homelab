@@ -13,6 +13,8 @@ arr_qbittorrent_preferences:
   current_interface_address: ""
   upnp: false
   random_port: false
+  bypass_local_auth: true  # Only the shared container loopback namespace
+  bypass_auth_subnet_whitelist_enabled: false
   queueing_enabled: true
   max_active_downloads: 2
   max_active_uploads: 3

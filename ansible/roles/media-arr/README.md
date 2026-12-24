@@ -38,3 +38,44 @@ The role renders only media paths/IDs, ProtonVPN and NZBGet settings into
 `/opt/media/.env` (root:root, 0600). qBittorrent API tasks read exported
 `QBITTORRENT_USER` and `QBITTORRENT_PASS` on the controller; those credentials
 are not copied into the Compose environment.
+
+## Automatic ProtonVPN port forwarding
+
+Use Gluetun's native `VPN_PORT_FORWARDING_UP_COMMAND` and
+`VPN_PORT_FORWARDING_DOWN_COMMAND` in the Compose file. On forwarding events,
+the up hook applies Proton's assigned port and VPN interface to qBittorrent;
+the down hook selects loopback and resets the port. Gluetun's firewall stays
+enabled. There is no background synchronizer, extra control API configuration,
+custom container service, or automated outage-test helper.
+
+qBittorrent's localhost authentication bypass is enabled for these hooks in
+the shared VPN namespace. LAN WebUI access still requires authentication.
+Ansible reads the current forwarded port and applies it once after configuring
+qBittorrent, covering the initial hook running before the WebUI is ready.
+Later changes are event-driven; if qBittorrent was stopped during a forwarding
+event, rerun the playbook to reconcile its port.
+
+Deploy from `ansible/`:
+
+```sh
+set -a
+. ../.env
+set +a
+ansible-playbook playbooks/media1.yml --limit media1 --tags media-mount,media-arr
+```
+
+Check the forwarding events on media1:
+
+```sh
+sudo docker logs media-gluetun-1 --since 5m 2>&1 | grep -i 'port forward'
+```
+
+Compare the allocated port with qBittorrent's connection settings. Gluetun's
+current native port file is `/tmp/gluetun/forwarded_port`; the documented API
+notes this file is planned for removal in v4, so that one-time Ansible read
+will need adjustment if a later `latest` image removes it.
+
+GPU maintenance, automatic boot management and live VPN-disconnection testing
+remain pending. No previously proposed helper scripts need to be run.
+
+Reference: https://github.com/qdm12/gluetun-wiki/blob/main/setup/advanced/vpn-port-forwarding.md

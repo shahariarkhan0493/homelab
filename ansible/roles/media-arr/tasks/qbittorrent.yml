@@ -5,6 +5,12 @@
     qb_user: "{{ lookup('ansible.builtin.env', 'QBITTORRENT_USER', default=undef()) }}"
     qb_password: "{{ lookup('ansible.builtin.env', 'QBITTORRENT_PASS', default=undef()) }}"
   block:
+    - name: Wait for qBittorrent WebUI after container recreation
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 8080
+        timeout: 90
+
     - name: Log in to qBittorrent
       ansible.builtin.uri:
         url: "{{ arr_qbittorrent_url }}/api/v2/auth/login"
@@ -28,6 +34,33 @@
         body_format: form-urlencoded
         body:
           json: "{{ arr_qbittorrent_preferences | to_json }}"
+        headers:
+          Cookie: "{{ qb_login.cookies_string }}"
+          Referer: "{{ arr_qbittorrent_url }}/"
+        use_proxy: false
+      changed_when: true
+
+    # The initial forwarding hook can run before qBittorrent is ready.
+    - name: Read ProtonVPN forwarded port
+      ansible.builtin.command:
+        argv: [docker, compose, exec, -T, gluetun, cat, /tmp/gluetun/forwarded_port]
+        chdir: "{{ arr_project_dir }}"
+      register: qb_forwarded_port
+      changed_when: false
+      retries: 12
+      delay: 5
+      until:
+        - qb_forwarded_port.rc == 0
+        - qb_forwarded_port.stdout | trim | int > 0
+        - qb_forwarded_port.stdout | trim | int <= 65535
+
+    - name: Apply current forwarded port after qBittorrent configuration
+      ansible.builtin.uri:
+        url: "{{ arr_qbittorrent_url }}/api/v2/app/setPreferences"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          json: "{{ {'listen_port': qb_forwarded_port.stdout | trim | int} | to_json }}"
         headers:
           Cookie: "{{ qb_login.cookies_string }}"
           Referer: "{{ arr_qbittorrent_url }}/"
