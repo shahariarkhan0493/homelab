@@ -35,6 +35,47 @@ arr_qbittorrent_categories:
 arr_uid: 2000
 arr_gid: 2000
 
+arr_media_managers:
+  - name: Radarr
+    service: radarr
+    port: 7878
+    key: RADARR_API_KEY
+    root: /data/nas1/library/movies
+    category: movies
+    category_field: movieCategory
+  - name: Sonarr
+    service: sonarr
+    port: 8989
+    key: SONARR_API_KEY
+    root: /data/nas1/library/tv
+    category: tv
+    category_field: tvCategory
+
+arr_nzbget_settings:
+  MainDir: /config
+  DestDir: /data/nas1/usenet/complete
+  InterDir: /data/nas1/usenet/incomplete
+  NzbDir: /config/nzb
+  QueueDir: /config/queue
+  TempDir: /config/tmp
+  UMask: "0002"
+  CertCheck: "yes"
+  Server1.Active: "yes"
+  Server1.Name: Eweka
+  Server1.Level: "0"
+  Server1.Host: news.eweka.nl
+  Server1.Port: "563"
+  Server1.Encryption: "yes"
+  Server1.Username: "{{ lookup('ansible.builtin.env', 'EWEKA_USERNAME', default=undef()) }}"
+  Server1.Password: "{{ lookup('ansible.builtin.env', 'EWEKA_PASSWORD', default=undef()) }}"
+  Server1.Connections: "{{ lookup('ansible.builtin.env', 'EWEKA_CONNECTIONS', default='20') }}"
+  Category1.Name: movies
+  Category1.DestDir: /data/nas1/usenet/complete/movies
+  Category1.Unpack: "yes"
+  Category2.Name: tv
+  Category2.DestDir: /data/nas1/usenet/complete/tv
+  Category2.Unpack: "yes"
+
 # These are made in a single docker-compose.yml file
 arr_services:
   - gluetun

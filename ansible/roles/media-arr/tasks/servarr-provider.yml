@@ -1,0 +1,46 @@
+# Caller supplies provider_url, provider_key and provider (name, implementation,
+# options and fields). This updates named connections without deleting others.
+- name: Configure managed Servarr connection
+  no_log: true
+  vars:
+    matches: "{{ provider_existing.json | selectattr('name', 'equalto', provider.name) | list }}"
+    base: >-
+      {{ matches | first if matches | length > 0 else
+         provider_schema.json | selectattr('implementation', 'equalto', provider.implementation) | first }}
+  block:
+    - name: Read existing connections
+      ansible.builtin.uri:
+        url: "{{ provider_url }}"
+        headers:
+          X-Api-Key: "{{ provider_key }}"
+        use_proxy: false
+      register: provider_existing
+      changed_when: false
+      retries: 10
+      delay: 3
+      until: provider_existing.status == 200
+
+    - name: Read provider defaults
+      ansible.builtin.uri:
+        url: "{{ provider_url }}/schema"
+        headers:
+          X-Api-Key: "{{ provider_key }}"
+        use_proxy: false
+      register: provider_schema
+      changed_when: false
+
+    - name: Create or update connection
+      ansible.builtin.uri:
+        url: "{{ provider_url }}{{ '/' ~ base.id if matches | length > 0 else '' }}"
+        method: "{{ 'PUT' if matches | length > 0 else 'POST' }}"
+        headers:
+          X-Api-Key: "{{ provider_key }}"
+        body_format: json
+        body: >-
+          {{ base | combine(provider.options) | combine({
+             'name': provider.name,
+             'fields': base.fields | servarr_fields(provider.fields)
+          }) }}
+        status_code: [200, 201, 202]
+        use_proxy: false
+      changed_when: true

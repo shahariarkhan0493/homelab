@@ -1,0 +1,80 @@
+- name: Configure media manager connections
+  no_log: true
+  vars:
+    app_url: "http://{{ ansible_host }}:{{ media_app.port }}/api/v3"
+    app_key: "{{ lookup('ansible.builtin.env', media_app.key, default=undef()) }}"
+  block:
+    - name: Read library root folders
+      ansible.builtin.uri:
+        url: "{{ app_url }}/rootfolder"
+        headers:
+          X-Api-Key: "{{ app_key }}"
+        use_proxy: false
+      register: app_roots
+      changed_when: false
+      retries: 10
+      delay: 3
+      until: app_roots.status == 200
+
+    - name: Add media library root folder
+      ansible.builtin.uri:
+        url: "{{ app_url }}/rootfolder"
+        method: POST
+        headers:
+          X-Api-Key: "{{ app_key }}"
+        body_format: json
+        body:
+          path: "{{ media_app.root }}"
+        status_code: [200, 201]
+        use_proxy: false
+      when: media_app.root not in (app_roots.json | map(attribute='path') | list)
+      changed_when: true
+
+    - name: Connect download clients
+      ansible.builtin.include_tasks: servarr-provider.yml
+      vars:
+        provider_url: "{{ app_url }}/downloadclient"
+        provider_key: "{{ app_key }}"
+      loop:
+        - name: NZBGet
+          implementation: Nzbget
+          options:
+            enable: true
+            priority: 1
+            removeCompletedDownloads: false
+            removeFailedDownloads: false
+          fields: >-
+            {{ {'host': 'nzbget', 'port': 6789, 'useSsl': false,
+                'username': lookup('ansible.builtin.env', 'NZBGET_USER', default=undef()),
+                'password': lookup('ansible.builtin.env', 'NZBGET_PASS', default=undef())}
+               | combine({media_app.category_field: media_app.category}) }}
+        - name: qBittorrent
+          implementation: QBittorrent
+          options:
+            enable: true
+            priority: 1
+            removeCompletedDownloads: false
+            removeFailedDownloads: false
+          fields: >-
+            {{ {'host': 'gluetun', 'port': 8080, 'useSsl': false,
+                'username': lookup('ansible.builtin.env', 'QBITTORRENT_USER', default=undef()),
+                'password': lookup('ansible.builtin.env', 'QBITTORRENT_PASS', default=undef())}
+               | combine({media_app.category_field: media_app.category}) }}
+      loop_control:
+        loop_var: provider
+        label: "{{ media_app.name }} / {{ provider.name }}"
+
+    - name: Link media manager in Prowlarr
+      ansible.builtin.include_tasks: servarr-provider.yml
+      vars:
+        provider_url: "http://{{ ansible_host }}:9696/api/v1/applications"
+        provider_key: "{{ lookup('ansible.builtin.env', 'PROWLARR_API_KEY', default=undef()) }}"
+        provider:
+          name: "{{ media_app.name }}"
+          implementation: "{{ media_app.name }}"
+          options:
+            syncLevel: fullSync
+          fields:
+            prowlarrUrl: http://prowlarr:9696
+            baseUrl: "http://{{ media_app.service }}:{{ media_app.port }}"
+            apiKey: "{{ app_key }}"

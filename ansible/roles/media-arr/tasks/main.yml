@@ -127,6 +127,9 @@
 - name: Configure qBittorrent application settings
   ansible.builtin.import_tasks: qbittorrent.yml
 
+- name: Configure Eweka and connect media applications
+  ansible.builtin.import_tasks: connections.yml
+
 - name: Read media container status
   ansible.builtin.command:
     argv:

@@ -74,13 +74,11 @@ verbose shell tracing when sharing logs that might contain secrets.
 Local validation without connecting to any VM:
 
 ```sh
-python3 tests/test_environment.py
 ansible-playbook playbooks/media1.yml --syntax-check
 ansible-playbook playbooks/immich.yml --syntax-check
 ansible-playbook playbooks/infra1.yml --syntax-check
 ```
 
-The Python tests require the Python environment providing Ansible/Jinja2/PyYAML.
 Syntax checks alone do not evaluate templates or deploy remote `.env` files.
 
 ## Grafana SMART email

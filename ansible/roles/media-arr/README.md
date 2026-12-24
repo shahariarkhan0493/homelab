@@ -139,3 +139,72 @@ sudo docker restart media-qbittorrent-1
 ```sh
 sudo docker exec media-gluetun-1 wget -T 10 -O- https://api.ipify.org
 ```
+
+## Eweka and application connections
+
+Fill these entries in the repository-root `.env` before running media1 again:
+
+```dotenv
+EWEKA_USERNAME=''
+EWEKA_PASSWORD=''
+EWEKA_CONNECTIONS=20
+RADARR_API_KEY=''
+SONARR_API_KEY=''
+PROWLARR_API_KEY=''
+BAZARR_API_KEY=''
+```
+
+Use the Eweka Usenet login, separate from NZBGet's WebUI credentials. Copy the
+existing API keys from each application's settings; do not regenerate keys.
+Keep the connection count within your Eweka account entitlement. Load the root
+file with `set -a; . ../.env; set +a` from `ansible/`, then run:
+
+```sh
+ansible-playbook playbooks/media1.yml --limit media1 --tags media-mount,media-arr
+```
+
+The role updates NZBGet's Server1 to news.eweka.nl:563 with TLS and certificate
+checks, sets NAS download/intermediate paths and the movies/tv categories, and
+restarts only NZBGet when its configuration changes. Other NZBGet options are
+preserved. This manages Server1 and category slots 1/2; do not reuse these slots
+for unrelated providers/categories. Keep the queue empty for initial setup.
+
+| Connection | Address used between containers |
+| --- | --- |
+| Radarr/Sonarr -> NZBGet | nzbget:6789 |
+| Radarr/Sonarr -> qBittorrent | gluetun:8080 |
+| Prowlarr -> Radarr | http://radarr:7878 |
+| Prowlarr -> Sonarr | http://sonarr:8989 |
+| Radarr/Sonarr -> Prowlarr | http://prowlarr:9696 |
+| Bazarr -> Radarr/Sonarr | radarr:7878 / sonarr:8989 |
+
+Radarr root: /data/nas1/library/movies. Sonarr root: /data/nas1/library/tv.
+Both download clients use movies/tv categories. No remote path mappings are
+needed because container paths are consistent. Root folders are added if
+missing; named NZBGet/qBittorrent connections and Prowlarr app connections are
+created or updated rather than duplicated. Other connections remain intact.
+Prowlarr uses Full Sync for these apps. Download-client automatic removal stays
+off initially. Priorities apply within a protocol; quality/delay profiles
+control cross-protocol selection and will be finalized with 1080p profiles.
+
+Settings are reapplied on each run, matching the simple qBittorrent approach;
+API writes report changed. All credential-bearing tasks hide output. Only
+needed credentials are persisted in each application's own private configuration;
+the complete root `.env` is never copied to a VM. Additional API credentials
+are controller-side and do not enter the generated Compose environment.
+
+After deployment, use NZBGet's news-server test and the applications' connection
+tests. Indexer account configuration (NZBGeek), subtitle provider/language
+profiles and an authorized end-to-end test download are subsequent steps.
+This configuration creates no monitored titles and initiates no downloads.
+Jellyfin deployment and GPU maintenance remain pending.
+
+### Connection Tests
+
+| Interface | Check |
+|---|---|
+| NZBGet | Settings → News-Servers → **Test Connection** for Eweka |
+| Radarr| Settings → Download Clients → **Test** NZBGet and qBittorrent |
+| Sonarr| Settings → Download Clients → **Test** both clients |
+| Prowlarr| Settings → Apps → **Test** Radarr and Sonarr |
+| Bazarr | Test its Radarr and Sonarr connections |
