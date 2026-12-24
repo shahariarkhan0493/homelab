@@ -22,4 +22,19 @@ NZBGET_PASS='your-generated-password'
 These credentials protect the NZBGet web interface at http://localhost:6789
 
 Save both in:
-ansible/roles/media-arr/files/.env
+`.env` at the repository root
+
+## Environment deployment
+
+From `ansible/`, load the repository-root environment before running a playbook:
+
+```sh
+set -a
+. ../.env
+set +a
+```
+
+The role renders only media paths/IDs, ProtonVPN and NZBGet settings into
+`/opt/media/.env` (root:root, 0600). qBittorrent API tasks read exported
+`QBITTORRENT_USER` and `QBITTORRENT_PASS` on the controller; those credentials
+are not copied into the Compose environment.

@@ -2,38 +2,17 @@
   no_log: true
   when: not ansible_check_mode
   vars:
-    qb_credentials: "{{ qb_env.stdout | from_json }}"
+    qb_user: "{{ lookup('ansible.builtin.env', 'QBITTORRENT_USER', default=undef()) }}"
+    qb_password: "{{ lookup('ansible.builtin.env', 'QBITTORRENT_PASS', default=undef()) }}"
   block:
-    - name: Read qBittorrent credentials from environment file
-      ansible.builtin.command:
-        argv:
-          - python3
-          - -c
-          - |
-            import json
-            import shlex
-            import sys
-            from pathlib import Path
-
-            credentials = {}
-            for line in Path(sys.argv[1]).read_text().splitlines():
-                key, separator, value = line.partition("=")
-                key = key.strip()
-                if separator and key in {"QBITTORRENT_USER", "QBITTORRENT_PASS"}:
-                    credentials[key] = shlex.split(value.strip(), comments=True)[0]
-            print(json.dumps(credentials))
-          - "{{ arr_project_dir }}/.env"
-      register: qb_env
-      changed_when: false
-
     - name: Log in to qBittorrent
       ansible.builtin.uri:
         url: "{{ arr_qbittorrent_url }}/api/v2/auth/login"
         method: POST
         body_format: form-urlencoded
         body:
-          username: "{{ qb_credentials.QBITTORRENT_USER }}"
-          password: "{{ qb_credentials.QBITTORRENT_PASS }}"
+          username: "{{ qb_user }}"
+          password: "{{ qb_password }}"
         headers:
           Referer: "{{ arr_qbittorrent_url }}/"
         status_code: [200, 204]

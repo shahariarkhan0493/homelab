@@ -1,0 +1,47 @@
+# Preparation only. Jellyfin startup and GPU passthrough remain separate steps.
+- name: Require the expected Jellyfin media mount
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --mountpoint
+      - "{{ jellyfin_media_mount }}"
+      - --source
+      - "{{ jellyfin_nfs_source }}"
+      - --types
+      - nfs,nfs4
+  changed_when: false
+
+- name: Create Jellyfin project directory
+  ansible.builtin.file:
+    path: "{{ jellyfin_project_dir }}"
+    state: directory
+    owner: root
+    group: media
+    mode: "0750"
+
+- name: Create Jellyfin configuration and cache directories
+  ansible.builtin.file:
+    path: "{{ jellyfin_project_dir }}/{{ item }}"
+    state: directory
+    owner: media
+    group: media
+    mode: "0750"
+  loop: [config, cache]
+
+- name: Copy Jellyfin Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ jellyfin_project_dir }}/docker-compose.yml"
+    owner: root
+    group: media
+    mode: "0640"
+
+- name: Generate service-specific Jellyfin environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ jellyfin_project_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
