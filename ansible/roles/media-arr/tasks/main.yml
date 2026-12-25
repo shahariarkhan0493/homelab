@@ -133,6 +133,14 @@
 - name: Configure NZBGeek and English subtitles
   ansible.builtin.import_tasks: indexers-subtitles.yml
 
+- name: Configure 1080p quality profiles
+  ansible.builtin.include_tasks: quality-profile.yml
+  loop: "{{ arr_media_managers }}"
+  loop_control:
+    loop_var: media_app
+    label: "{{ media_app.name }} / {{ arr_quality_profile_name }}"
+  when: not ansible_check_mode
+
 - name: Read media container status
   ansible.builtin.command:
     argv:

@@ -256,3 +256,38 @@ GPU maintenance remains pending. No automated Python tests are added.
 API references:
 [Prowlarr NZBgeek definition](https://github.com/Prowlarr/Prowlarr/blob/develop/src/NzbDrone.Core/Indexers/Definitions/Newznab/Newznab.cs),
 [Bazarr settings API](https://github.com/morpheus65535/bazarr/blob/master/bazarr/api/system/settings.py).
+
+## 1080p quality profiles
+
+The role creates or updates `HD-1080p` in both Radarr and Sonarr with three API
+tasks per app. The profile body is defined directly in `tasks/quality-profile.yml`,
+with no separate template. It reads quality IDs and ordering from each app's schema.
+WEBRip-1080p, WEBDL-1080p and Bluray-1080p are allowed; other qualities,
+including Remux, HDTV, lower resolutions and 4K, are disabled. Upgrades are
+enabled with Bluray-1080p as the cutoff. This allows upgrades from web sources
+to Blu-ray, which can increase storage use. Global quality size limits are not
+changed; the managed profile uses schema defaults for any per-profile size
+fields. This does not guarantee a particular file size.
+
+Run the normal media1 command above after exporting the root `.env`; no new
+credentials are required. The profile uses the existing Radarr/Sonarr API keys.
+API writes report changed on each run. Other profiles and title assignments are
+preserved. Ansible manages the named profile's allowed qualities, ordering,
+upgrade switch and cutoff; edit the role defaults for permanent changes.
+
+Manual checks:
+
+1. In each app, open Settings → Profiles → HD-1080p.
+2. Confirm only the three 1080p qualities above are checked, upgrades are enabled
+   and Upgrade Until is Bluray-1080p.
+3. Select HD-1080p when adding each movie/series. For existing titles, use the
+   movie/series editor to change their profile without starting a search.
+
+This is a resolution/source profile; it does not enforce SDR, video codec or
+English audio. Bazarr's English subtitle profile remains separate. HDR/codec
+rules would require additional custom formats. No titles are added and no
+searches/downloads are started by these tasks. GPU maintenance remains pending.
+
+Schema API references:
+[Radarr](https://github.com/Radarr/Radarr/blob/develop/src/Radarr.Api.V3/Profiles/Quality/QualityProfileSchemaController.cs),
+[Sonarr](https://github.com/Sonarr/Sonarr/blob/develop/src/Sonarr.Api.V3/Profiles/Quality/QualityProfileSchemaController.cs).

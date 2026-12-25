@@ -35,6 +35,13 @@ arr_qbittorrent_categories:
 arr_uid: 2000
 arr_gid: 2000
 
+arr_quality_profile_name: HD-1080p
+arr_quality_allowed:
+  - WEBRip-1080p
+  - WEBDL-1080p
+  - Bluray-1080p
+arr_quality_cutoff: Bluray-1080p
+
 arr_media_managers:
   - name: Radarr
     service: radarr

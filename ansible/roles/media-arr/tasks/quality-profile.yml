@@ -1,0 +1,62 @@
+- name: "Manage {{ media_app.name }} 1080p profile"
+  no_log: true
+  vars:
+    quality_url: "http://{{ ansible_host }}:{{ media_app.port }}/api/v3/qualityprofile"
+    quality_key: "{{ lookup('ansible.builtin.env', media_app.key, default=undef()) }}"
+    quality_matches: "{{ quality_existing.json | selectattr('name', 'equalto', arr_quality_profile_name) | list }}"
+    quality_base: "{{ quality_matches | first if quality_matches | length > 0 else quality_schema.json }}"
+  block:
+    - name: Read existing quality profiles
+      ansible.builtin.uri:
+        url: "{{ quality_url }}"
+        headers:
+          X-Api-Key: "{{ quality_key }}"
+        use_proxy: false
+      register: quality_existing
+      changed_when: false
+
+    - name: Read default quality profile
+      ansible.builtin.uri:
+        url: "{{ quality_url }}/schema"
+        headers:
+          X-Api-Key: "{{ quality_key }}"
+        use_proxy: false
+      register: quality_schema
+      changed_when: false
+
+    - name: "Save {{ media_app.name }} {{ arr_quality_profile_name }} profile"
+      ansible.builtin.uri:
+        url: "{{ quality_url }}{{ '/' ~ quality_base.id if quality_matches | length > 0 else '' }}"
+        method: "{{ 'PUT' if quality_matches | length > 0 else 'POST' }}"
+        headers:
+          X-Api-Key: "{{ quality_key }}"
+        body_format: json
+        # Flatten the schema's groups; use each app's own IDs and ordering.
+        body: >-
+          {% set qualities = namespace(flat=[], items=[]) %}
+          {% for item in quality_schema.json['items'] %}
+          {% set qualities.flat = qualities.flat + ([item] if item.get('quality') else item['items']) %}
+          {% endfor %}
+          {% for item in qualities.flat %}
+          {% set qualities.items = qualities.items + [item | combine({'allowed': item.quality.name in arr_quality_allowed})] %}
+          {% endfor %}
+          {% set cutoff = qualities.flat | selectattr('quality.name', 'equalto', arr_quality_cutoff) | first %}
+          {{ quality_base | combine({
+            'name': arr_quality_profile_name,
+            'upgradeAllowed': true,
+            'cutoff': cutoff.quality.id,
+            'items': qualities.items
+          }) }}
+        status_code: [200, 201, 202]
+        use_proxy: false
+      register: quality_write
+      changed_when: true
+  rescue:
+    - name: Report quality profile error without credentials
+      ansible.builtin.fail:
+        msg: >-
+          {{ media_app.name }} / {{ arr_quality_profile_name }}:
+          {{ quality_write | servarr_error([quality_key])
+             if quality_write is defined and quality_write.status is defined else
+             'Failed before receiving an API response. See the original task error above.' }}
+      no_log: false
