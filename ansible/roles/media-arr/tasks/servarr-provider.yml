@@ -6,7 +6,9 @@
     matches: "{{ provider_existing.json | selectattr('name', 'equalto', provider.name) | list }}"
     base: >-
       {{ matches | first if matches | length > 0 else
-         provider_schema.json | selectattr('implementation', 'equalto', provider.implementation) | first }}
+         (provider_schema.json | selectattr('name', 'equalto', provider.schema_name) | first
+          if provider.schema_name is defined else
+          provider_schema.json | selectattr('implementation', 'equalto', provider.implementation) | first) }}
   block:
     - name: Read existing connections
       ansible.builtin.uri:
@@ -29,7 +31,7 @@
       register: provider_schema
       changed_when: false
 
-    - name: Create or update connection
+    - name: "Create or update {{ provider.name }} connection"
       ansible.builtin.uri:
         url: "{{ provider_url }}{{ '/' ~ base.id if matches | length > 0 else '' }}"
         method: "{{ 'PUT' if matches | length > 0 else 'POST' }}"
@@ -43,4 +45,13 @@
           }) }}
         status_code: [200, 201, 202]
         use_proxy: false
+      register: provider_write
       changed_when: true
+  rescue:
+    - name: Report rejected connection without credentials
+      ansible.builtin.fail:
+        msg: >-
+          {{ provider.name }} ({{ provider_url }}):
+          {{ provider_write | default({}) | servarr_error(
+             (provider.fields.values() | list) + [provider_key]) }}
+      no_log: false

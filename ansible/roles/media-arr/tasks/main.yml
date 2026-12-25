@@ -130,6 +130,9 @@
 - name: Configure Eweka and connect media applications
   ansible.builtin.import_tasks: connections.yml
 
+- name: Configure NZBGeek and English subtitles
+  ansible.builtin.import_tasks: indexers-subtitles.yml
+
 - name: Read media container status
   ansible.builtin.command:
     argv:

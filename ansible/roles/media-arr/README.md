@@ -194,8 +194,7 @@ the complete root `.env` is never copied to a VM. Additional API credentials
 are controller-side and do not enter the generated Compose environment.
 
 After deployment, use NZBGet's news-server test and the applications' connection
-tests. Indexer account configuration (NZBGeek), subtitle provider/language
-profiles and an authorized end-to-end test download are subsequent steps.
+tests. An authorized end-to-end test download remains a subsequent step.
 This configuration creates no monitored titles and initiates no downloads.
 Jellyfin deployment and GPU maintenance remain pending.
 
@@ -208,3 +207,52 @@ Jellyfin deployment and GPU maintenance remain pending.
 | Sonarr| Settings → Download Clients → **Test** both clients |
 | Prowlarr| Settings → Apps → **Test** Radarr and Sonarr |
 | Bazarr | Test its Radarr and Sonarr connections |
+
+## NZBGeek and English subtitles
+
+Fill the new placeholders in the repository-root `.env`:
+
+```dotenv
+NZBGEEK_API_KEY='your-NZBGeek-account-API-key'
+OPENSUBTITLES_USERNAME='your-OpenSubtitles.com-username'
+OPENSUBTITLES_PASSWORD='your-OpenSubtitles.com-password'
+```
+
+Use NZBGeek's account API key, separate from Prowlarr's API key, and an
+OpenSubtitles.com account. Export the root `.env` and run the same media1 command
+above. These credentials stay out of the generated Compose `.env`; the API
+tasks hide their output and store credentials in the relevant application's
+configuration.
+
+The role creates or updates the indexer named `NZBgeek`, using Prowlarr's built-in
+NZBgeek definition and existing `Standard` sync profile, then requests an app
+indexer sync. Keep that profile's RSS, automatic and interactive search enabled.
+Other indexers remain intact. The Standard profile must retain its default name.
+
+Bazarr gets an `English` profile for full English subtitles, including when the
+audio is English, with English selected as the default for new series and movies.
+Embedded English subtitles count as available; external subtitles use a language
+suffix. OpenSubtitles.com is enabled alongside existing providers. Other profiles
+and enabled languages are preserved. The English profile is managed by Ansible
+and reapplied on each run. Existing titles do not get reassigned automatically;
+if you have already imported any, select English for them in Bazarr's editor.
+
+Manual checks after the playbook:
+
+1. Prowlarr → Indexers → NZBgeek → Test. Confirm it succeeds.
+2. Radarr and Sonarr → Settings → Indexers: confirm NZBgeek appears and Test passes.
+   If the queued sync has not finished, use Prowlarr's Sync App Indexers action.
+3. Bazarr → Settings → Providers: confirm OpenSubtitles.com is enabled with your
+   account. Check System → Providers for authentication errors or throttling.
+4. Bazarr → Settings → Languages: confirm English is enabled, the English profile
+   contains full English subtitles, and both default profile selections are English.
+5. With an authorized test file imported later, confirm its assigned profile is
+   English and try a manual subtitle search. If a matching subtitle exists, download
+   it and check the `.en.srt` file beside the video. No result can simply mean the
+   provider has no matching subtitles; it does not prove a connection failure.
+
+GPU maintenance remains pending. No automated Python tests are added.
+
+API references:
+[Prowlarr NZBgeek definition](https://github.com/Prowlarr/Prowlarr/blob/develop/src/NzbDrone.Core/Indexers/Definitions/Newznab/Newznab.cs),
+[Bazarr settings API](https://github.com/morpheus65535/bazarr/blob/master/bazarr/api/system/settings.py).

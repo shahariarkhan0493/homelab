@@ -14,4 +14,21 @@ def servarr_fields(fields, settings):
 
 class FilterModule:
     def filters(self):
-        return {"servarr_fields": servarr_fields}
+        return {"servarr_fields": servarr_fields, "servarr_error": servarr_error}
+
+
+def servarr_error(result, private_values):
+    """Show only validation messages, redacting supplied values; never dump responses."""
+    errors = result.get("json")
+    messages = []
+    if isinstance(errors, list):
+        for error in errors:
+            if isinstance(error, dict) and isinstance(error.get("errorMessage"), str):
+                message = error["errorMessage"]
+                for value in private_values:
+                    if isinstance(value, str) and value:
+                        message = message.replace(value, "[redacted]")
+                messages.append(message)
+    status = result.get("status", "unknown")
+    return f"HTTP {status}: " + ("; ".join(messages) if messages else
+                                "No validation message available. Use this connection's Test button in its WebUI.")
