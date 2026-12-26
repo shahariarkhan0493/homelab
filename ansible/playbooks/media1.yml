@@ -282,10 +282,9 @@
           tags: [media-arr]
       tags: [media-arr]
 
-    # Add once the Jellyfin role is complete:
-    # - name: Prepare Jellyfin
-    #   ansible.builtin.include_role:
-    #     name: jellyfin
-    #     apply:
-    #       tags: [jellyfin]
-    #   tags: [jellyfin]
+    - name: Deploy Jellyfin
+      ansible.builtin.include_role:
+        name: jellyfin
+        apply:
+          tags: [jellyfin]
+      tags: [jellyfin]

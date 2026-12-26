@@ -1,4 +1,4 @@
-# Preparation only. Jellyfin startup and GPU passthrough remain separate steps.
+# Separate Compose project. GPU passthrough remains pending.
 - name: Require the expected Jellyfin media mount
   ansible.builtin.command:
     argv:
@@ -45,3 +45,21 @@
     mode: "0600"
   no_log: true
   diff: false
+
+- name: Start Jellyfin
+  community.docker.docker_compose_v2:
+    project_src: "{{ jellyfin_project_dir }}"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 180
+  when: not ansible_check_mode
+
+- name: Report Jellyfin setup details
+  ansible.builtin.debug:
+    msg:
+      - "Jellyfin: http://{{ ansible_host }}:8096"
+      - "Movies: /data/nas1/library/movies"
+      - "TV: /data/nas1/library/tv"
+      - "Complete the setup wizard in the browser."
+      - "GPU passthrough and hardware transcoding remain pending."

@@ -2,6 +2,7 @@ name: jellyfin
 
 services:
   jellyfin:
+    # CPU-only for now. Add GPU access after the pve1 maintenance window.
     image: jellyfin/jellyfin:latest
     container_name: jellyfin
     user: "${PUID:?Set PUID}:${PGID:?Set PGID}"
