@@ -32,6 +32,13 @@ variable "config" {
     bios                = optional(string)
     machine             = optional(string)
     guest_agent_enabled = optional(bool, false)
+    pci_devices = optional(list(object({
+      device  = string
+      mapping = string
+      pcie    = optional(bool, true)
+      rombar  = optional(bool, false)
+      xvga    = optional(bool, false)
+    })), [])
   })
 
   validation {

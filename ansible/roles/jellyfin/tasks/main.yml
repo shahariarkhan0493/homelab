@@ -1,4 +1,4 @@
-# Separate Compose project. GPU passthrough remains pending.
+# Separate Compose project. Enable the GPU only after PCI passthrough is working.
 - name: Require the expected Jellyfin media mount
   ansible.builtin.command:
     argv:
@@ -46,9 +46,26 @@
   no_log: true
   diff: false
 
+- name: Read GPU render-device group
+  ansible.builtin.command:
+    argv: [stat, -c, '%g', /dev/dri/renderD128]
+  register: jellyfin_render_group
+  changed_when: false
+  when: jellyfin_gpu_enabled | bool
+
+- name: Copy GPU Compose override
+  ansible.builtin.template:
+    src: docker-compose.gpu.yml.j2
+    dest: "{{ jellyfin_project_dir }}/docker-compose.gpu.yml"
+    owner: root
+    group: media
+    mode: "0640"
+  when: jellyfin_gpu_enabled | bool
+
 - name: Start Jellyfin
   community.docker.docker_compose_v2:
     project_src: "{{ jellyfin_project_dir }}"
+    files: "{{ ['docker-compose.yml', 'docker-compose.gpu.yml'] if jellyfin_gpu_enabled | bool else ['docker-compose.yml'] }}"
     state: present
     pull: missing
     wait: true
@@ -62,4 +79,4 @@
       - "Movies: /data/nas1/library/movies"
       - "TV: /data/nas1/library/tv"
       - "Complete the setup wizard in the browser."
-      - "GPU passthrough and hardware transcoding remain pending."
+      - "GPU device access enabled: {{ jellyfin_gpu_enabled | bool }}. Hardware acceleration is selected in Jellyfin's dashboard."

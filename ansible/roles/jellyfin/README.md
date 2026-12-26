@@ -2,8 +2,8 @@
 
 Jellyfin runs on media1 in its own Compose project at `/opt/jellyfin`, separate
 from the Arr stack. The role checks the NAS mount, creates directories, copies
-Compose, renders its environment and starts the container. No GPU changes or
-automatic API setup are included.
+Compose, renders its environment and starts the container. GPU access is
+optional; initial Jellyfin setup remains in the browser.
 
 - The official `jellyfin/jellyfin:latest` image runs as the media UID/GID from
 the root `.env`. 
@@ -60,6 +60,20 @@ independently of the Arr stack.
 
 The VM disk holds config, cache and transcodes.
 
-Also verify GPU maintenance and hardware transcoding.
+## GPU passthrough
+
+Run the relevant playbook to prepare VFIO:
+`ansible-playbook playbooks/pve1-gpu.yml`
+
+This creates `/etc/modprobe.d/media1-igpu.conf`, adds a marked VFIO module block to `/etc/initramfs-tools/modules`, and rebuilds initramfs when changed.
+
+Once this passes: 
+- Reboot pve.
+- In Proxmox as root: Datacenter → Resource Mappings → PCI Devices → Add.
+- Create `media1-igpu`, selecting node `pve1` and device `0000:00:02.0`.
+
+(This will be done via IaC)
+
+For requests, approval and Moonfin, see [Seerr](../seerr/README.md).
 
 Reference: [Jellyfin's official container instructions](https://jellyfin.org/docs/general/installation/container/).

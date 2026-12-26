@@ -288,3 +288,10 @@
         apply:
           tags: [jellyfin]
       tags: [jellyfin]
+
+    - name: Deploy Seerr
+      ansible.builtin.include_role:
+        name: seerr
+        apply:
+          tags: [seerr]
+      tags: [seerr]

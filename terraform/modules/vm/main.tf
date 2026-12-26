@@ -87,6 +87,19 @@ resource "proxmox_virtual_environment_vm" "vm" {
   bios    = var.config.bios
   machine = var.config.machine
 
+  # Named Proxmox mappings work with the existing API-token provider.
+  dynamic "hostpci" {
+    for_each = var.config.pci_devices
+
+    content {
+      device  = hostpci.value.device
+      mapping = hostpci.value.mapping
+      pcie    = hostpci.value.pcie
+      rombar  = hostpci.value.rombar
+      xvga    = hostpci.value.xvga
+    }
+  }
+
   dynamic "efi_disk" {
     for_each = var.config.bios == "ovmf" ? [1] : []
 
