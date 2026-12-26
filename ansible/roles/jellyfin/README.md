@@ -72,6 +72,12 @@ Once this passes:
 - In Proxmox as root: Datacenter → Resource Mappings → PCI Devices → Add.
 - Create `media1-igpu`, selecting node `pve1` and device `0000:00:02.0`.
 
+Check if media1 host has the GPU:
+```sh
+lspci -nnk | grep -A3 -Ei 'VGA|display'
+ls -l /dev/dri/
+```
+
 (This will be done via IaC)
 
 For requests, approval and Moonfin, see [Seerr](../seerr/README.md).

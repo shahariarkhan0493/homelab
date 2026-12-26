@@ -1,2 +1,0 @@
-# Switch on only after VM 101 has /dev/dri/renderD128 from PCI passthrough.
-jellyfin_gpu_enabled: false

@@ -40,6 +40,7 @@ vms = {
 
     # GPU passthrough: enable only after preparing the host and creating this
     # named PCI mapping in Proxmox. Requires a q35 VM for pcie = true.
+    # Ensures the terraform role has the right permissions and mappings in pve
     # pci_devices = [{ device = "hostpci0", mapping = "media1-igpu" }]
   }
 
