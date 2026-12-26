@@ -33,20 +33,20 @@
         body_format: json
         # Flatten the schema's groups; use each app's own IDs and ordering.
         body: >-
-          {% set qualities = namespace(flat=[], items=[]) %}
-          {% for item in quality_schema.json['items'] %}
-          {% set qualities.flat = qualities.flat + ([item] if item.get('quality') else item['items']) %}
-          {% endfor %}
-          {% for item in qualities.flat %}
-          {% set qualities.items = qualities.items + [item | combine({'allowed': item.quality.name in arr_quality_allowed})] %}
-          {% endfor %}
-          {% set cutoff = qualities.flat | selectattr('quality.name', 'equalto', arr_quality_cutoff) | first %}
-          {{ quality_base | combine({
+          {%- set qualities = namespace(flat=[], items=[]) -%}
+          {%- for item in quality_schema.json['items'] -%}
+          {%- set qualities.flat = qualities.flat + ([item] if item.get('quality') else item['items']) -%}
+          {%- endfor -%}
+          {%- for item in qualities.flat -%}
+          {%- set qualities.items = qualities.items + [item | combine({'allowed': item.quality.name in arr_quality_allowed})] -%}
+          {%- endfor -%}
+          {%- set cutoff = qualities.flat | selectattr('quality.name', 'equalto', arr_quality_cutoff) | first -%}
+          {{- quality_base | combine({
             'name': arr_quality_profile_name,
             'upgradeAllowed': true,
             'cutoff': cutoff.quality.id,
             'items': qualities.items
-          }) }}
+          }) -}}
         status_code: [200, 201, 202]
         use_proxy: false
       register: quality_write
