@@ -66,6 +66,7 @@ With an authorized title not yet in your library:
 ## Moonfin on iOS and Mac
 
 The app is Moonfin. Its companion Jellyfin plugin is currently named Moonbase.
+
 In Jellyfin Dashboard → Plugins → Repositories add:
 
 ```
@@ -79,15 +80,11 @@ Install Moonbase from Catalog, then restart only Jellyfin on media1:
 sudo docker restart jellyfin
 ```
 
-In Plugins → Moonbase, enable the Seerr integration and set its URL to
-http://192.168.1.6:5055. Keep Moonbase Sync enabled and save. In Moonfin, connect
-to http://192.168.1.6:8096, then Settings → Integrations → Seerr → enable and
-sign in using the normal Jellyfin user's credentials. The user must exist in
-Seerr and have Request permission. Do not give end users an admin API key.
+In Plugins → Moonbase, enable the Seerr integration and set its URL. Keep Moonbase Sync enabled and save. 
 
-Start with LAN access. Remote access/Tailscale/reverse proxy configuration is
-separate work; do not port-forward the Arr WebUIs. Request approval remains
-enforced by Seerr regardless of which client submits the request.
+In Moonfin, connect to Jellyfin, then Settings → Integrations → Seerr → enable and sign in using the normal Jellyfin user's credentials. 
+
+Request approval remains enforced by Seerr regardless of which client submits the request.
 
 ```mermaid
 flowchart TD

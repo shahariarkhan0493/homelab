@@ -80,6 +80,39 @@ ls -l /dev/dri/
 
 (This will be done via IaC)
 
-For requests, approval and Moonfin, see [Seerr](../seerr/README.md).
+## Moonbase through Ansible
+
+In Jellyfin Dashboard → API Keys, create a key named `Ansible` (some versions
+place API Keys under Advanced). Put the key in the existing root `.env`
+placeholder `JELLYFIN_API_KEY`. This is a Jellyfin key, not the Seerr API key.
+
+From `ansible/`:
+
+```sh
+set -a
+. ../.env
+set +a
+ansible-playbook playbooks/jellyfin-plugins.yml --limit media1
+```
+
+This dedicated playbook calls the running Jellyfin API. It adds/enables the
+Moonbase repository while preserving other repositories, installs a compatible
+version only if absent, and restarts only the `jellyfin` container when required
+to load the plugin. It preserves other plugin configuration while managing
+`EnableSettingsSync=true`, `SeerrEnabled=true` and the Seerr LAN URL. Later runs
+do not upgrade an already-installed plugin. If the plugin is disabled or failed
+to load, resolve its status in Jellyfin before rerunning.
+
+The key is read from the controller's exported root `.env`
+
+Active downloads/imports can continue; Jellyfin playback and scans are briefly interrupted by its restart. 
+Run a library scan afterward if a newly imported episode hasn't
+appeared. No new automated test files are included.
+
+Afterward, confirm Moonbase is active in Dashboard → Plugins
+
+API references: [Jellyfin package API](https://github.com/jellyfin/jellyfin/blob/master/Jellyfin.Api/Controllers/PackageController.cs),
+[plugin configuration API](https://github.com/jellyfin/jellyfin/blob/master/Jellyfin.Api/Controllers/PluginsController.cs),
+[Moonbase configuration fields](https://github.com/Moonfin-Client/Plugin/blob/master/Jellyfin/backend/PluginConfiguration.cs).
 
 Reference: [Jellyfin's official container instructions](https://jellyfin.org/docs/general/installation/container/).

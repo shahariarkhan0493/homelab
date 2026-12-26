@@ -1,0 +1,10 @@
+# Configure plugins in the running server without pulling/recreating Jellyfin.
+- name: Configure Jellyfin Moonbase plugin
+  hosts: media1
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Install Moonbase and connect Seerr
+      ansible.builtin.include_role:
+        name: jellyfin
+        tasks_from: moonbase
