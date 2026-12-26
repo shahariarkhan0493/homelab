@@ -25,10 +25,11 @@
 
   block:
     - name: Read Jellyfin plugin repositories
+      no_log: false
       ansible.builtin.uri:
         url: "{{ jellyfin_api_url }}/Repositories"
         headers:
-          X-Emby-Token: "{{ jellyfin_api_key }}"
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
         use_proxy: false
       register: jellyfin_repositories
       changed_when: false
@@ -38,7 +39,7 @@
         url: "{{ jellyfin_api_url }}/Repositories"
         method: POST
         headers:
-          X-Emby-Token: "{{ jellyfin_api_key }}"
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
         body_format: json
         body: >-
           {{ jellyfin_repositories.json
@@ -54,7 +55,7 @@
         url: "{{ jellyfin_api_url }}/Packages/Installed/Moonbase?assemblyGuid={{ moonbase_id }}&repositoryUrl={{ moonbase_repository.Url | urlencode }}"
         method: POST
         headers:
-          X-Emby-Token: "{{ jellyfin_api_key }}"
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
         status_code: 204
         timeout: 180
         use_proxy: false
@@ -74,7 +75,7 @@
       ansible.builtin.uri:
         url: "{{ jellyfin_api_url }}/Plugins/{{ moonbase_id }}/Configuration"
         headers:
-          X-Emby-Token: "{{ jellyfin_api_key }}"
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
         use_proxy: false
       register: moonbase_config
       changed_when: false
@@ -87,7 +88,7 @@
         url: "{{ jellyfin_api_url }}/Plugins/{{ moonbase_id }}/Configuration"
         method: POST
         headers:
-          X-Emby-Token: "{{ jellyfin_api_key }}"
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
         body_format: json
         body: "{{ moonbase_config.json | combine(moonbase_settings) }}"
         status_code: 204
