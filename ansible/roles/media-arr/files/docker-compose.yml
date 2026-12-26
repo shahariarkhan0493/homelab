@@ -7,7 +7,7 @@ x-app-environment: &app-environment
   UMASK: "002"
 
 x-app-defaults: &app-defaults
-  restart: "no"
+  restart: unless-stopped
   logging:
     driver: local
     options:

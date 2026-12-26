@@ -64,6 +64,31 @@
     label: "{{ arr_project_dir }}/{{ item }}"
 
 # Deployment stage
+- name: Create Docker service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Require NAS media mount before Docker starts
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/docker.service.d/media-mount.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      # Managed by Ansible on media1. Wait for NFS before restoring containers.
+      [Unit]
+      RequiresMountsFor={{ arr_media_mount }}
+  register: arr_docker_mount_order
+
+- name: Reload Docker service definition without restarting Docker
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: arr_docker_mount_order.changed
+
 - name: Copy media Compose file
   ansible.builtin.copy:
     src: docker-compose.yml

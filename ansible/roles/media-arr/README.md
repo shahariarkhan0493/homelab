@@ -26,6 +26,12 @@ Save both in:
 
 ## Environment deployment
 
+All seven Arr/VPN/download containers use `restart: unless-stopped`, so Docker
+restores running services after a reboot and restarts failed containers. 
+
+After deploying, check `sudo docker compose --project-directory /opt/media ps`
+and verify Gluetun is healthy and qBittorrent's forwarded port matches as below.
+
 From `ansible/`, load the repository-root environment before running a playbook:
 
 ```sh
