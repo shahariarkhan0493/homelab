@@ -65,6 +65,7 @@ arr_nzbget_settings:
   NzbDir: /config/nzb
   QueueDir: /config/queue
   TempDir: /config/tmp
+  ArticleCache: "512"  # MiB; buffer downloaded articles before writing to NAS.
   UMask: "0002"
   CertCheck: "yes"
   Server1.Active: "yes"

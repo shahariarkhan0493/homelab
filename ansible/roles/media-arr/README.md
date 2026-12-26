@@ -142,6 +142,11 @@ sudo docker exec media-gluetun-1 wget -T 10 -O- https://api.ipify.org
 
 ## Eweka and application connections
 
+NZBGet's `ArticleCache` is managed at 512 MiB. In the initial NAS-backed download
+tests, enabling this cache improved average speed from 7.33 MB/s to 45.1 MB/s;
+the faster job's average included time before the change. `WriteBuffer` remains
+unchanged at its current setting.
+
 Fill these entries in the repository-root `.env` before running media1 again:
 
 ```dotenv
