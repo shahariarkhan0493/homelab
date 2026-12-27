@@ -49,14 +49,13 @@
           }) -}}
         status_code: [200, 201, 202]
         use_proxy: false
-      register: quality_write
       changed_when: true
   rescue:
     - name: Report quality profile error without credentials
       ansible.builtin.fail:
         msg: >-
           {{ media_app.name }} / {{ arr_quality_profile_name }}:
-          {{ quality_write | servarr_error([quality_key])
-             if quality_write is defined and quality_write.status is defined else
-             'Failed before receiving an API response. See the original task error above.' }}
+          {{ ansible_failed_task.name }} failed
+          (HTTP {{ ansible_failed_result.status | default('no response') }}).
+          Check the application's logs for details. API credentials and response bodies are hidden.
       no_log: false

@@ -9,6 +9,19 @@
          (provider_schema.json | selectattr('name', 'equalto', provider.schema_name) | first
           if provider.schema_name is defined else
           provider_schema.json | selectattr('implementation', 'equalto', provider.implementation) | first) }}
+    updated_fields: >-
+      {%- set result = namespace(fields=[]) -%}
+      {%- for field in base.fields -%}
+      {%- set result.fields = result.fields + [
+          field | combine({'value': provider.fields[field.name]})
+          if field.name in provider.fields else field] -%}
+      {%- endfor -%}
+      {%- for name, value in provider.fields.items() -%}
+      {%- if name not in (base.fields | map(attribute='name') | list) -%}
+      {%- set result.fields = result.fields + [{'name': name, 'value': value}] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{- result.fields -}}
   block:
     - name: Read existing connections
       ansible.builtin.uri:
@@ -41,17 +54,16 @@
         body: >-
           {{ base | combine(provider.options) | combine({
              'name': provider.name,
-             'fields': base.fields | servarr_fields(provider.fields)
+             'fields': updated_fields
           }) }}
         status_code: [200, 201, 202]
         use_proxy: false
-      register: provider_write
       changed_when: true
   rescue:
     - name: Report rejected connection without credentials
       ansible.builtin.fail:
         msg: >-
-          {{ provider.name }} ({{ provider_url }}):
-          {{ provider_write | default({}) | servarr_error(
-             (provider.fields.values() | list) + [provider_key]) }}
+          {{ provider.name }}: {{ ansible_failed_task.name }} failed
+          (HTTP {{ ansible_failed_result.status | default('no response') }}).
+          Check the application's logs for details. API credentials and response bodies are hidden.
       no_log: false

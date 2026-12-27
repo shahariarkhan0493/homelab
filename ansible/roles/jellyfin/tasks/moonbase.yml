@@ -100,10 +100,9 @@
     - name: Report Moonbase API failure without credentials
       ansible.builtin.fail:
         msg: >-
-          {{ ansible_failed_task.name }}:
-          {{ ansible_failed_result | servarr_error([jellyfin_api_key])
-             if ansible_failed_result.status is defined else
-             'Local task failed before an API response. See the original error above.' }}
+          {{ ansible_failed_task.name }} failed
+          (HTTP {{ ansible_failed_result.status | default('no response') }}).
+          Check Jellyfin's logs for details. API credentials and response bodies are hidden.
       no_log: false
 
 - name: Report Moonbase next step
