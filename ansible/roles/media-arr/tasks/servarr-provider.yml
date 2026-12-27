@@ -1,0 +1,69 @@
+# Caller supplies provider_url, provider_key and provider (name, implementation,
+# options and fields). This updates named connections without deleting others.
+- name: Configure managed Servarr connection
+  no_log: true
+  vars:
+    matches: "{{ provider_existing.json | selectattr('name', 'equalto', provider.name) | list }}"
+    base: >-
+      {{ matches | first if matches | length > 0 else
+         (provider_schema.json | selectattr('name', 'equalto', provider.schema_name) | first
+          if provider.schema_name is defined else
+          provider_schema.json | selectattr('implementation', 'equalto', provider.implementation) | first) }}
+    updated_fields: >-
+      {%- set result = namespace(fields=[]) -%}
+      {%- for field in base.fields -%}
+      {%- set result.fields = result.fields + [
+          field | combine({'value': provider.fields[field.name]})
+          if field.name in provider.fields else field] -%}
+      {%- endfor -%}
+      {%- for name, value in provider.fields.items() -%}
+      {%- if name not in (base.fields | map(attribute='name') | list) -%}
+      {%- set result.fields = result.fields + [{'name': name, 'value': value}] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{- result.fields -}}
+  block:
+    - name: Read existing connections
+      ansible.builtin.uri:
+        url: "{{ provider_url }}"
+        headers:
+          X-Api-Key: "{{ provider_key }}"
+        use_proxy: false
+      register: provider_existing
+      changed_when: false
+      retries: 10
+      delay: 3
+      until: provider_existing.status == 200
+
+    - name: Read provider defaults
+      ansible.builtin.uri:
+        url: "{{ provider_url }}/schema"
+        headers:
+          X-Api-Key: "{{ provider_key }}"
+        use_proxy: false
+      register: provider_schema
+      changed_when: false
+
+    - name: "Create or update {{ provider.name }} connection"
+      ansible.builtin.uri:
+        url: "{{ provider_url }}{{ '/' ~ base.id if matches | length > 0 else '' }}"
+        method: "{{ 'PUT' if matches | length > 0 else 'POST' }}"
+        headers:
+          X-Api-Key: "{{ provider_key }}"
+        body_format: json
+        body: >-
+          {{ base | combine(provider.options) | combine({
+             'name': provider.name,
+             'fields': updated_fields
+          }) }}
+        status_code: [200, 201, 202]
+        use_proxy: false
+      changed_when: true
+  rescue:
+    - name: Report rejected connection without credentials
+      ansible.builtin.fail:
+        msg: >-
+          {{ provider.name }}: {{ ansible_failed_task.name }} failed
+          (HTTP {{ ansible_failed_result.status | default('no response') }}).
+          Check the application's logs for details. API credentials and response bodies are hidden.
+      no_log: false

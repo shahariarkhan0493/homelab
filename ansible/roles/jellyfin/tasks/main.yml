@@ -1,0 +1,82 @@
+# Separate Compose project. Enable the GPU only after PCI passthrough is working.
+- name: Require the expected Jellyfin media mount
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --mountpoint
+      - "{{ jellyfin_media_mount }}"
+      - --source
+      - "{{ jellyfin_nfs_source }}"
+      - --types
+      - nfs,nfs4
+  changed_when: false
+
+- name: Create Jellyfin project directory
+  ansible.builtin.file:
+    path: "{{ jellyfin_project_dir }}"
+    state: directory
+    owner: root
+    group: media
+    mode: "0750"
+
+- name: Create Jellyfin configuration and cache directories
+  ansible.builtin.file:
+    path: "{{ jellyfin_project_dir }}/{{ item }}"
+    state: directory
+    owner: media
+    group: media
+    mode: "0750"
+  loop: [config, cache]
+
+- name: Copy Jellyfin Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ jellyfin_project_dir }}/docker-compose.yml"
+    owner: root
+    group: media
+    mode: "0640"
+
+- name: Generate service-specific Jellyfin environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ jellyfin_project_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Read GPU render-device group
+  ansible.builtin.command:
+    argv: [stat, -c, '%g', /dev/dri/renderD128]
+  register: jellyfin_render_group
+  changed_when: false
+  when: jellyfin_gpu_enabled | bool
+
+- name: Copy GPU Compose override
+  ansible.builtin.template:
+    src: docker-compose.gpu.yml.j2
+    dest: "{{ jellyfin_project_dir }}/docker-compose.gpu.yml"
+    owner: root
+    group: media
+    mode: "0640"
+  when: jellyfin_gpu_enabled | bool
+
+- name: Start Jellyfin
+  community.docker.docker_compose_v2:
+    project_src: "{{ jellyfin_project_dir }}"
+    files: "{{ ['docker-compose.yml', 'docker-compose.gpu.yml'] if jellyfin_gpu_enabled | bool else ['docker-compose.yml'] }}"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 180
+  when: not ansible_check_mode
+
+- name: Report Jellyfin setup details
+  ansible.builtin.debug:
+    msg:
+      - "Jellyfin: http://{{ ansible_host }}:8096"
+      - "Movies: /data/nas1/library/movies"
+      - "TV: /data/nas1/library/tv"
+      - "Complete the setup wizard in the browser."
+      - "GPU device access enabled: {{ jellyfin_gpu_enabled | bool }}. Hardware acceleration is selected in Jellyfin's dashboard."

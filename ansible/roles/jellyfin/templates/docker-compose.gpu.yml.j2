@@ -1,0 +1,7 @@
+# Loaded only when jellyfin_gpu_enabled=true. No privileged container needed.
+services:
+  jellyfin:
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    group_add:
+      - "{{ jellyfin_render_group.stdout | trim }}"

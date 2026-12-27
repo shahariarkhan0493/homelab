@@ -1,0 +1,78 @@
+- name: Manage English subtitle profile and provider
+  no_log: true
+  vars:
+    bazarr_url: "http://{{ ansible_host }}:6767/api"
+    bazarr_key: "{{ lookup('ansible.builtin.env', 'BAZARR_API_KEY', default=undef()) }}"
+    english_profiles: "{{ arr_subtitle_profiles.json | selectattr('name', 'equalto', 'English') | list }}"
+    english_id: >-
+      {{ (english_profiles | first).profileId if english_profiles | length > 0 else
+         ((arr_subtitle_profiles.json | map(attribute='profileId') | list + [0]) | max) + 1 }}
+    english_profile:
+      profileId: "{{ english_id | int }}"
+      name: English
+      cutoff: 1
+      originalFormat: 0
+      mustContain: []
+      mustNotContain: []
+      items:
+        - id: 1
+          language: en
+          hi: "False"
+          forced: "False"
+          audio_exclude: "False"
+          audio_only_include: "False"
+  block:
+    - name: Read existing subtitle profiles
+      ansible.builtin.uri:
+        url: "{{ bazarr_url }}/system/languages/profiles"
+        headers:
+          X-API-KEY: "{{ bazarr_key }}"
+        use_proxy: false
+      register: arr_subtitle_profiles
+      changed_when: false
+
+    - name: Read existing Bazarr settings
+      ansible.builtin.uri:
+        url: "{{ bazarr_url }}/system/settings"
+        headers:
+          X-API-KEY: "{{ bazarr_key }}"
+        use_proxy: false
+      register: arr_subtitle_settings
+      changed_when: false
+
+    - name: Read enabled subtitle languages
+      ansible.builtin.uri:
+        url: "{{ bazarr_url }}/system/languages"
+        headers:
+          X-API-KEY: "{{ bazarr_key }}"
+        use_proxy: false
+      register: arr_subtitle_languages
+      changed_when: false
+
+    - name: Save English profile, defaults and OpenSubtitles.com credentials
+      ansible.builtin.uri:
+        url: "{{ bazarr_url }}/system/settings"
+        method: POST
+        headers:
+          X-API-KEY: "{{ bazarr_key }}"
+        body_format: form-urlencoded
+        body:
+          languages-enabled: >-
+            {{ (arr_subtitle_languages.json | selectattr('enabled') | map(attribute='code2') | list
+                + ['en']) | unique | list }}
+          languages-profiles: >-
+            {{ (arr_subtitle_profiles.json | rejectattr('name', 'equalto', 'English') | list
+                + [english_profile]) | to_json }}
+          settings-general-single_language: "false"
+          settings-general-use_embedded_subs: "true"
+          settings-general-serie_default_enabled: "true"
+          settings-general-serie_default_profile: "{{ english_id | string }}"
+          settings-general-movie_default_enabled: "true"
+          settings-general-movie_default_profile: "{{ english_id | string }}"
+          settings-general-enabled_providers: >-
+            {{ (arr_subtitle_settings.json.general.enabled_providers + ['opensubtitlescom']) | unique | list }}
+          settings-opensubtitlescom-username: "{{ lookup('ansible.builtin.env', 'OPENSUBTITLES_USERNAME', default=undef()) }}"
+          settings-opensubtitlescom-password: "{{ lookup('ansible.builtin.env', 'OPENSUBTITLES_PASSWORD', default=undef()) }}"
+        status_code: [200, 204]
+        use_proxy: false
+      changed_when: true

@@ -1,0 +1,62 @@
+- name: Require indexer and subtitle credentials
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.env', item) | length > 0
+    fail_msg: "Set {{ item }} in the repository-root .env and export it."
+    quiet: true
+  loop:
+    - NZBGEEK_API_KEY
+    - OPENSUBTITLES_USERNAME
+    - OPENSUBTITLES_PASSWORD
+
+- name: Configure Prowlarr indexer
+  no_log: true
+  when: not ansible_check_mode
+  vars:
+    prowlarr_url: "http://{{ ansible_host }}:9696/api/v1"
+    prowlarr_key: "{{ lookup('ansible.builtin.env', 'PROWLARR_API_KEY', default=undef()) }}"
+  block:
+    - name: Read Prowlarr sync profiles
+      ansible.builtin.uri:
+        url: "{{ prowlarr_url }}/appprofile"
+        headers:
+          X-Api-Key: "{{ prowlarr_key }}"
+        use_proxy: false
+      register: arr_sync_profiles
+      changed_when: false
+
+    - name: Configure NZBGeek
+      ansible.builtin.include_tasks: servarr-provider.yml
+      vars:
+        provider_url: "{{ prowlarr_url }}/indexer"
+        provider_key: "{{ prowlarr_key }}"
+        provider:
+          name: NZBgeek
+          schema_name: NZBgeek
+          implementation: Newznab
+          options:
+            enable: true
+            appProfileId: "{{ (arr_sync_profiles.json | selectattr('name', 'equalto', 'Standard') | first).id }}"
+            priority: 25
+          fields:
+            baseUrl: https://api.nzbgeek.info
+            apiPath: /api
+            apiKey: "{{ lookup('ansible.builtin.env', 'NZBGEEK_API_KEY', default=undef()) }}"
+
+    - name: Sync indexers to Radarr and Sonarr
+      ansible.builtin.uri:
+        url: "{{ prowlarr_url }}/command"
+        method: POST
+        headers:
+          X-Api-Key: "{{ prowlarr_key }}"
+        body_format: json
+        body:
+          name: ApplicationIndexerSync
+          forceSync: true
+        status_code: [200, 201]
+        use_proxy: false
+      changed_when: true
+
+- name: Configure Bazarr English subtitles
+  ansible.builtin.import_tasks: subtitles.yml
+  when: not ansible_check_mode

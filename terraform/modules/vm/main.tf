@@ -77,10 +77,36 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 
   agent {
-    enabled = false
+    enabled = var.config.guest_agent_enabled
 
     wait_for_ip {
       disabled = !local.settings.wait_for_guest_ip
+    }
+  }
+
+  bios    = var.config.bios
+  machine = var.config.machine
+
+  # Named Proxmox mappings work with the existing API-token provider.
+  dynamic "hostpci" {
+    for_each = var.config.pci_devices
+
+    content {
+      device  = hostpci.value.device
+      mapping = hostpci.value.mapping
+      pcie    = hostpci.value.pcie
+      rombar  = hostpci.value.rombar
+      xvga    = hostpci.value.xvga
+    }
+  }
+
+  dynamic "efi_disk" {
+    for_each = var.config.bios == "ovmf" ? [1] : []
+
+    content {
+      datastore_id      = local.settings.disk_datastore
+      type              = "4m"
+      pre_enrolled_keys = false
     }
   }
 

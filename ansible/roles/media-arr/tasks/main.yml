@@ -1,0 +1,187 @@
+# Preparation stage
+- name: Report Arr preparation plan
+  ansible.builtin.debug:
+    msg:
+      - "Preparing media applications on {{ inventory_hostname }}."
+      - "Project directory: {{ arr_project_dir }}"
+      - "Media storage: {{ arr_media_mount }}"
+
+- name: Verify expected NAS mount before preparing applications
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --mountpoint
+      - "{{ arr_media_mount }}"
+      - --source
+      - "{{ arr_nfs_source }}"
+      - --types
+      - nfs,nfs4
+  register: arr_mount_check
+  changed_when: false
+  check_mode: false
+
+- name: Report verified NAS mount
+  ansible.builtin.debug:
+    var: arr_mount_check.stdout_lines
+
+- name: Verify media identity
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import pwd
+
+        account = pwd.getpwnam("media")
+        assert account.pw_uid == {{ arr_uid }}, "Unexpected media UID"
+        assert account.pw_gid == {{ arr_gid }}, "Unexpected media GID"
+        print(f"media identity verified: UID={account.pw_uid}, GID={account.pw_gid}")
+  register: arr_identity_check
+  changed_when: false
+  check_mode: false
+
+- name: Report verified media identity
+  ansible.builtin.debug:
+    var: arr_identity_check.stdout
+
+- name: Create Compose project directory
+  ansible.builtin.file:
+    path: "{{ arr_project_dir }}"
+    state: directory
+    owner: root
+    group: media
+    mode: "0750"
+
+- name: Create persistent application directories
+  ansible.builtin.file:
+    path: "{{ arr_project_dir }}/{{ item }}"
+    state: directory
+    owner: "{{ 'root' if item == 'gluetun' else 'media' }}"
+    group: "{{ 'root' if item == 'gluetun' else 'media' }}"
+    mode: "0750"
+  loop: "{{ arr_services }}"
+  loop_control:
+    label: "{{ arr_project_dir }}/{{ item }}"
+
+# Deployment stage
+- name: Create Docker service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Require NAS media mount before Docker starts
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/docker.service.d/media-mount.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      # Managed by Ansible on media1. Wait for NFS before restoring containers.
+      [Unit]
+      RequiresMountsFor={{ arr_media_mount }}
+  register: arr_docker_mount_order
+
+- name: Reload Docker service definition without restarting Docker
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: arr_docker_mount_order.changed
+
+- name: Copy media Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ arr_project_dir }}/docker-compose.yml"
+    owner: root
+    group: media
+    mode: "0640"
+
+- name: Generate service-specific media environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ arr_project_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Validate Compose configuration
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - .env
+      - config
+      - --quiet
+    chdir: "{{ arr_project_dir }}"
+  changed_when: false
+  no_log: true
+
+- name: Verify NAS mount immediately before startup
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --mountpoint
+      - "{{ arr_media_mount }}"
+      - --source
+      - "{{ arr_nfs_source }}"
+      - --types
+      - nfs,nfs4
+  changed_when: false
+
+- name: Start core media services and VPN
+  community.docker.docker_compose_v2:
+    project_src: "{{ arr_project_dir }}"
+    state: present
+    services:
+      - gluetun
+      - qbittorrent
+      - prowlarr
+      - radarr
+      - sonarr
+      - nzbget
+      - bazarr
+    pull: missing
+    wait: true
+    wait_timeout: 180
+  no_log: true
+
+- name: Configure qBittorrent application settings
+  ansible.builtin.import_tasks: qbittorrent.yml
+
+- name: Configure Eweka and connect media applications
+  ansible.builtin.import_tasks: connections.yml
+
+- name: Configure NZBGeek and English subtitles
+  ansible.builtin.import_tasks: indexers-subtitles.yml
+
+- name: Configure 1080p quality profiles
+  ansible.builtin.include_tasks: quality-profile.yml
+  loop: "{{ arr_media_managers }}"
+  loop_control:
+    loop_var: media_app
+    label: "{{ media_app.name }} / {{ arr_quality_profile_name }}"
+  when: not ansible_check_mode
+
+- name: Read media container status
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - ps
+    chdir: "{{ arr_project_dir }}"
+  register: arr_container_status
+  changed_when: false
+
+- name: Report media container status
+  ansible.builtin.debug:
+    var: arr_container_status.stdout_lines
+
+- name: Report startup checkpoint
+  ansible.builtin.debug:
+    msg:
+      - "Core media services and Gluetun started."
+      - "Jellyfin remains a separate deployment."

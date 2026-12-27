@@ -1,0 +1,114 @@
+- name: Require Jellyfin API credentials
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.env', 'JELLYFIN_API_KEY') | length > 0
+    fail_msg: Set JELLYFIN_API_KEY in the repository-root .env and export it.
+    quiet: true
+
+- name: Manage Moonbase in the running Jellyfin server
+  no_log: true
+  when: not ansible_check_mode
+  vars:
+    jellyfin_api_url: "http://{{ ansible_host }}:8096"
+    jellyfin_api_key: "{{ lookup('ansible.builtin.env', 'JELLYFIN_API_KEY', default=undef()) }}"
+    moonbase_id: 8c5d0e91-4f2a-4b6d-9e3f-1a7c8d9e0f2b
+
+    moonbase_repository:
+      Name: Moonbase
+      Url: https://raw.githubusercontent.com/Moonfin-Client/Plugin/refs/heads/master/manifest.json
+      Enabled: true
+
+    moonbase_settings:
+      EnableSettingsSync: true
+      SeerrEnabled: true
+      SeerrUrl: "http://{{ ansible_host }}:5055"
+
+  block:
+    - name: Read Jellyfin plugin repositories
+      no_log: false
+      ansible.builtin.uri:
+        url: "{{ jellyfin_api_url }}/Repositories"
+        headers:
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
+        use_proxy: false
+      register: jellyfin_repositories
+      changed_when: false
+
+    - name: Add or enable Moonbase repository
+      ansible.builtin.uri:
+        url: "{{ jellyfin_api_url }}/Repositories"
+        method: POST
+        headers:
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
+        body_format: json
+        body: >-
+          {{ jellyfin_repositories.json
+             | rejectattr('Url', 'equalto', moonbase_repository.Url)
+             | list + [moonbase_repository] }}
+        status_code: 204
+        use_proxy: false
+      when: moonbase_repository not in jellyfin_repositories.json
+      changed_when: true
+
+    - name: Install latest compatible Moonbase version
+      ansible.builtin.uri:
+        url: "{{ jellyfin_api_url }}/Packages/Installed/Moonbase?assemblyGuid={{ moonbase_id }}&repositoryUrl={{ moonbase_repository.Url | urlencode }}"
+        method: POST
+        headers:
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
+        status_code: 204
+        timeout: 180
+        use_proxy: false
+      changed_when: true
+
+    - name: Restart only Jellyfin to load Moonbase
+      ansible.builtin.command:
+        argv:
+          - docker
+          - restart
+          - --time
+          - "60"
+          - jellyfin
+      changed_when: true
+
+    - name: Read Moonbase configuration after startup
+      ansible.builtin.uri:
+        url: "{{ jellyfin_api_url }}/Plugins/{{ moonbase_id }}/Configuration"
+        headers:
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
+        use_proxy: false
+      register: moonbase_config
+      changed_when: false
+      retries: 20
+      delay: 3
+      until: moonbase_config.status == 200
+
+    - name: Enable Moonbase sync and Seerr integration
+      ansible.builtin.uri:
+        url: "{{ jellyfin_api_url }}/Plugins/{{ moonbase_id }}/Configuration"
+        method: POST
+        headers:
+          Authorization: 'MediaBrowser Token="{{ jellyfin_api_key }}"'
+        body_format: json
+        body: "{{ moonbase_config.json | combine(moonbase_settings) }}"
+        status_code: 204
+        use_proxy: false
+      when: (moonbase_config.json | combine(moonbase_settings)) != moonbase_config.json
+      changed_when: true
+
+  rescue:
+    - name: Report Moonbase API failure without credentials
+      ansible.builtin.fail:
+        msg: >-
+          {{ ansible_failed_task.name }} failed
+          (HTTP {{ ansible_failed_result.status | default('no response') }}).
+          Check Jellyfin's logs for details. API credentials and response bodies are hidden.
+      no_log: false
+
+- name: Report Moonbase next step
+  ansible.builtin.debug:
+    msg:
+      - "Moonbase is configured to use Seerr at http://{{ ansible_host }}:5055."
+      - "In Moonfin: Settings > Integrations > Seerr, enable and sign in as your normal Jellyfin user."
+      - "Seerr's existing approval permissions remain in effect."
+  when: not ansible_check_mode

@@ -1,5 +1,9 @@
 all:
   hosts:
+    pve1:
+      ansible_host: 192.168.1.2
+      ansible_user: root
+      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
     infra1:
       ansible_host: 192.168.1.4
       ansible_user: skhomelab
@@ -11,6 +15,11 @@ all:
       ansible_ssh_private_key_file: ~/.ssh/id_ed25519
     nas1:
       ansible_host: 192.168.1.3
+      ansible_user: skhomelab
+      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      node_exporter_install_method: apt
+    media1:
+      ansible_host: 192.168.1.6
       ansible_user: skhomelab
       ansible_ssh_private_key_file: ~/.ssh/id_ed25519
       node_exporter_install_method: apt

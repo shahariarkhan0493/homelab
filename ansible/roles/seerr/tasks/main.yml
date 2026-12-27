@@ -1,0 +1,46 @@
+- name: Create Seerr project directory
+  ansible.builtin.file:
+    path: "{{ seerr_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create Seerr configuration directory
+  ansible.builtin.file:
+    path: "{{ seerr_project_dir }}/config"
+    state: directory
+    owner: '1000'
+    group: '1000'
+    mode: '0700'
+
+- name: Copy Seerr Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ seerr_project_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Generate Seerr environment from the root environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ seerr_project_dir }}/.env"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+
+- name: Start Seerr
+  community.docker.docker_compose_v2:
+    project_src: "{{ seerr_project_dir }}"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 180
+  when: not ansible_check_mode
+
+- name: Report Seerr setup address
+  ansible.builtin.debug:
+    msg: "Complete Seerr setup at http://{{ ansible_host }}:5055. Disable auto-approval for regular users."

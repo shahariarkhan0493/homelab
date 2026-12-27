@@ -1,0 +1,297 @@
+# ansible-playbook playbooks/media1.yml --limit nas1 --tags media-storage
+# This playbook prepares the media storage on the NAS host (nas1) and configures the media1 host with necessary roles.
+- name: Prepare media storage on NAS
+  hosts: nas1
+  become: true
+  vars:
+    ansible_become_password: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BECOME_PASSWORD') }}"
+  tags: [media-storage]
+
+  tasks:
+    - name: Show NAS preparation plan
+      ansible.builtin.debug:
+        msg:
+          - "Preparing tank/media on {{ inventory_hostname }}."
+          - "Quota: 1.5 TB including downloads and snapshots."
+          - "Media identity: UID/GID 2000."
+          - "NFS access restricted to media1 at 192.168.1.6."
+
+    - name: Create media group
+      ansible.builtin.group:
+        name: media
+        gid: 2000
+        state: present
+
+    - name: Create media service account
+      ansible.builtin.user:
+        name: media
+        uid: 2000
+        group: media
+        home: /nonexistent
+        create_home: false
+        shell: /usr/sbin/nologin
+        state: present
+
+    - name: List existing ZFS filesystems
+      ansible.builtin.command:
+        argv: [zfs, list, -H, -t, filesystem, -o, name]
+      register: media_zfs_filesystems
+      changed_when: false
+      check_mode: false
+
+    - name: Report dataset creation decision
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'tank/media already exists; checking its configuration.'
+             if 'tank/media' in media_zfs_filesystems.stdout_lines
+             else 'tank/media does not exist; creating it.' }}
+
+    - name: Create media dataset
+      ansible.builtin.command:
+        argv:
+          - zfs
+          - create
+          - -o
+          - mountpoint=/tank/media
+          - -o
+          - quota=1500000000000
+          - -o
+          - compression=lz4
+          - tank/media
+      when: "'tank/media' not in media_zfs_filesystems.stdout_lines"
+
+    - name: Read media dataset quota
+      ansible.builtin.command:
+        argv: [zfs, get, -Hp, -o, value, quota, tank/media]
+      register: media_zfs_quota
+      changed_when: false
+
+    - name: Report current and desired quota
+      ansible.builtin.debug:
+        msg:
+          - "Current quota: {{ media_zfs_quota.stdout | trim }} bytes."
+          - "Desired quota: 1500000000000 bytes."
+
+    - name: Enforce media dataset quota
+      ansible.builtin.command:
+        argv: [zfs, set, quota=1500000000000, tank/media]
+      when: media_zfs_quota.stdout | trim != '1500000000000'
+
+    - name: Verify media dataset is mounted at the expected path
+      ansible.builtin.command:
+        argv:
+          - findmnt
+          - --mountpoint
+          - /tank/media
+          - --source
+          - tank/media
+          - --types
+          - zfs
+      register: media_zfs_mount
+      changed_when: false
+
+    - name: Report verified ZFS mount
+      ansible.builtin.debug:
+        var: media_zfs_mount.stdout_lines
+
+    - name: Create media directories
+      ansible.builtin.file:
+        path: "/tank/media{{ item }}"
+        state: directory
+        owner: media
+        group: media
+        mode: "{{ '2771' if item == '' else '2770' }}"
+      loop:
+        - ""
+        - /torrents
+        - /torrents/movies
+        - /torrents/tv
+        - /usenet
+        - /usenet/incomplete
+        - /usenet/complete
+        - /usenet/complete/movies
+        - /usenet/complete/tv
+        - /library
+        - /library/movies
+        - /library/tv
+      loop_control:
+        label: "/tank/media{{ item }}"
+
+    - name: Ensure NFS exports directory exists
+      ansible.builtin.file:
+        path: /etc/exports.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Configure media NFS export
+      ansible.builtin.copy:
+        dest: /etc/exports.d/media.exports
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by Ansible: media1 access to media storage
+          /tank/media 192.168.1.6(rw,sync,no_subtree_check,root_squash)
+      register: media_nfs_export
+
+    - name: Apply changed NFS exports
+      ansible.builtin.command:
+        argv: [exportfs, -ra]
+      when: media_nfs_export.changed
+
+    - name: Read active NFS exports
+      ansible.builtin.command:
+        argv: [exportfs, -v]
+      register: media_active_exports
+      changed_when: false
+
+    - name: Report active NFS exports
+      ansible.builtin.debug:
+        var: media_active_exports.stdout_lines
+
+    - name: Read final media dataset properties
+      ansible.builtin.command:
+        argv:
+          - zfs
+          - get
+          - -p
+          - quota,used,available,compression,mountpoint,mounted
+          - tank/media
+      register: media_dataset_properties
+      changed_when: false
+
+    - name: Report final media dataset properties
+      ansible.builtin.debug:
+        var: media_dataset_properties.stdout_lines
+
+    - name: Report NAS preparation completion
+      ansible.builtin.debug:
+        msg:
+          - "Media dataset and directories prepared."
+          - "NFS export configured for 192.168.1.6 with root squashing."
+          - "Monthly snapshot policy remains managed through nas1.yml."
+
+- name: Configure media1 host
+  hosts: media1
+  become: true
+
+  roles:
+    - role: qemu-guest-agent
+      tags: [guest-agent]
+
+    - role: docker
+      tags: [docker]
+
+    - role: nfs-client
+      tags: [nfs]
+
+    - role: node-exporter
+      tags: [monitoring, node-exporter]
+
+  tasks:
+    - name: Create matching media group
+      ansible.builtin.group:
+        name: media
+        gid: 2000
+        state: present
+      tags: [media-mount]
+
+    - name: Create matching media service account
+      ansible.builtin.user:
+        name: media
+        uid: 2000
+        group: media
+        home: /nonexistent
+        create_home: false
+        shell: /usr/sbin/nologin
+        state: present
+      tags: [media-mount]
+
+    - name: Create NAS mount parent directory
+      ansible.builtin.file:
+        path: /mnt/nas1
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      tags: [media-mount]
+
+    - name: Mount media storage and configure fstab
+      ansible.posix.mount:
+        src: 192.168.1.3:/tank/media
+        path: /mnt/nas1/media
+        fstype: nfs
+        opts: rw,hard,_netdev,nosuid,nodev
+        state: mounted
+        backup: true
+      tags: [media-mount]
+
+    - name: Verify expected NFS mount
+      ansible.builtin.command:
+        argv:
+          - findmnt
+          - --mountpoint
+          - /mnt/nas1/media
+          - --source
+          - 192.168.1.3:/tank/media
+          - --types
+          - nfs,nfs4
+      register: media_nfs_mount
+      changed_when: false
+      tags: [media-mount]
+
+    - name: Verify media account can access library directories
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - media
+          - --
+          - ls
+          - -ld
+          - /mnt/nas1/media/library/movies
+          - /mnt/nas1/media/library/tv
+      register: media_library_access
+      changed_when: false
+      tags: [media-mount]
+
+    - name: Report verified NFS mount
+      ansible.builtin.debug:
+        var: media_nfs_mount.stdout_lines
+      tags: [media-mount]
+
+    - name: Report media library access
+      ansible.builtin.debug:
+        var: media_library_access.stdout_lines
+      tags: [media-mount]
+
+    - name: Report media mount readiness
+      ansible.builtin.debug:
+        msg:
+          - "NAS storage mounted at /mnt/nas1/media."
+          - "Media identity: UID/GID 2000."
+          - "Future container storage path: /data/nas1."
+      tags: [media-mount]
+
+    - name: Prepare Arr stack
+      ansible.builtin.include_role:
+        name: media-arr
+        apply:
+          tags: [media-arr]
+      tags: [media-arr]
+
+    - name: Deploy Jellyfin
+      ansible.builtin.include_role:
+        name: jellyfin
+        apply:
+          tags: [jellyfin]
+      tags: [jellyfin]
+
+    - name: Deploy Seerr
+      ansible.builtin.include_role:
+        name: seerr
+        apply:
+          tags: [seerr]
+      tags: [seerr]

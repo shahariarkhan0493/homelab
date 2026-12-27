@@ -1,0 +1,54 @@
+- name: Require media connection credentials before changing settings
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.env', item) | length > 0
+    fail_msg: "Set {{ item }} in the repository-root .env and export it."
+    quiet: true
+  loop:
+    - EWEKA_USERNAME
+    - EWEKA_PASSWORD
+    - NZBGET_USER
+    - NZBGET_PASS
+    - QBITTORRENT_USER
+    - QBITTORRENT_PASS
+    - RADARR_API_KEY
+    - SONARR_API_KEY
+    - PROWLARR_API_KEY
+    - BAZARR_API_KEY
+
+- name: Configure NZBGet
+  ansible.builtin.import_tasks: nzbget.yml
+
+- name: Connect Radarr and Sonarr
+  ansible.builtin.include_tasks: servarr-app.yml
+  loop: "{{ arr_media_managers }}"
+  loop_control:
+    loop_var: media_app
+    label: "{{ media_app.name }}"
+  when: not ansible_check_mode
+
+- name: Connect Bazarr to Radarr and Sonarr
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:6767/api/system/settings"
+    method: POST
+    headers:
+      X-API-KEY: "{{ lookup('ansible.builtin.env', 'BAZARR_API_KEY', default=undef()) }}"
+    body_format: form-urlencoded
+    body:
+      settings-general-use_radarr: "true"
+      settings-radarr-ip: radarr
+      settings-radarr-port: "7878"
+      settings-radarr-base_url: /
+      settings-radarr-ssl: "false"
+      settings-radarr-apikey: "{{ lookup('ansible.builtin.env', 'RADARR_API_KEY', default=undef()) }}"
+      settings-general-use_sonarr: "true"
+      settings-sonarr-ip: sonarr
+      settings-sonarr-port: "8989"
+      settings-sonarr-base_url: /
+      settings-sonarr-ssl: "false"
+      settings-sonarr-apikey: "{{ lookup('ansible.builtin.env', 'SONARR_API_KEY', default=undef()) }}"
+    status_code: [200, 204]
+    use_proxy: false
+  changed_when: true
+  no_log: true
+  when: not ansible_check_mode

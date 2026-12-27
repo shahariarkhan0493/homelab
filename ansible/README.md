@@ -15,9 +15,10 @@ also run independently. The monitoring tag assumes the applications and
 Docker are already installed and skips Sanoid policy changes.
 
 ```sh
-# Ensure .env loads 
+# Load the single private environment from the repository root
+# Run this from the ansible/ directory.
 set -a
-source .env
+. ../.env
 set +a
 ```
 
@@ -40,9 +41,49 @@ ansible-playbook playbooks/nas1.yml --tags snapshots
 ansible-playbook playbooks/site.yml --tags storage
 ```
 
+## Single environment source
+
+Keep deployment values in `../.env` (repository root), with mode `0600`.
+`.env.example` at the repository root lists every setting. Existing variable
+names are preserved; no database password or application setting was rotated.
+The root file uses shell assignment syntax and must be loaded as shown above
+before invoking Ansible. Ansible's environment lookup reads exported variables;
+it does not automatically load `.env`. Source only your trusted local file.
+Run playbooks from `ansible/` so the inventory, roles and filter plugin resolve.
+
+Roles render explicit subsets into root-owned, mode-0600 files:
+
+| Role | Remote environment | Settings |
+| --- | --- | --- |
+| media-arr | `/opt/media/.env` | Media paths/IDs, ProtonVPN and NZBGet |
+| immich | `/opt/immich/.env` | Immich paths, version, timezone and database |
+| grafana | `/opt/grafana/.env` | Grafana SMTP and alert settings |
+| jellyfin | `/opt/jellyfin/.env` | Media paths/IDs only; preparation role, not yet started |
+
+The Grafana SMTP password remains a separate `/opt/grafana/brevo.key` file.
+Ansible sudo, Tailscale and qBittorrent API credentials stay controller-side;
+they are not copied into those service environments. qBittorrent credentials
+must match the existing WebUI account; setting them does not change its password.
+The Jellyfin role remains commented out in `media1.yml` until its deployment
+step. This migration does not start it or configure GPU passthrough.
+
+Do not copy the complete root `.env` to a VM or pass it as an application's
+`env_file`. Avoid `ansible-inventory --list`, rendered Compose output, or
+verbose shell tracing when sharing logs that might contain secrets.
+
+Local validation without connecting to any VM:
+
+```sh
+ansible-playbook playbooks/media1.yml --syntax-check
+ansible-playbook playbooks/immich.yml --syntax-check
+ansible-playbook playbooks/infra1.yml --syntax-check
+```
+
+Syntax checks alone do not evaluate templates or deploy remote `.env` files.
+
 ## Grafana SMART email
 
-Set these variables in the Git-ignored Ansible .env file. Use a Brevo SMTP key for the password.
+Set these variables in the Git-ignored repository-root `.env` file. Use a Brevo SMTP key for the password.
 
 ```dotenv
 GRAFANA_SMTP_HOST='smtp-relay.brevo.com:587'
@@ -59,7 +100,7 @@ Run from the Ansible directory in a subshell to limit the lifetime of exported v
 ```sh
 (
   set -a
-  . ./.env
+  . ../.env
   set +a
   ansible-playbook playbooks/infra1.yml --tags grafana
 )

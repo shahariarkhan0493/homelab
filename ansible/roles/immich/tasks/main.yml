@@ -26,9 +26,9 @@
     state: directory
 
 # Deploy Immich application
-- name: Copy Immich environment file
-  ansible.builtin.copy:
-    src: .env
+- name: Generate service-specific Immich environment
+  ansible.builtin.template:
+    src: env.j2
     dest: /opt/immich/.env
     owner: root
     group: root

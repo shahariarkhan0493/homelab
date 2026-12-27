@@ -15,6 +15,11 @@
         daily: 2
         weekly: 2
         monthly: 4
+      - name: tank/media
+        hourly: 0
+        daily: 0
+        weekly: 0
+        monthly: 1
 
   roles:
     - role: node-exporter

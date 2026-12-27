@@ -1,0 +1,142 @@
+name: media
+
+x-app-environment: &app-environment
+  PUID: "${PUID:?Set PUID}"
+  PGID: "${PGID:?Set PGID}"
+  TZ: "Europe/London"
+  UMASK: "002"
+
+x-app-defaults: &app-defaults
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  gluetun:
+    <<: *app-defaults
+    image: qmcgaw/gluetun:latest
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TZ: "Europe/London"
+      VPN_SERVICE_PROVIDER: protonvpn
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: "${WIREGUARD_PRIVATE_KEY:?Set WireGuard key}"
+      SERVER_COUNTRIES: "${VPN_COUNTRIES:?Set VPN_COUNTRIES}"
+      PORT_FORWARD_ONLY: "on"
+      VPN_PORT_FORWARDING: "on"
+      SECURE_CORE_ONLY: "off"
+      FIREWALL: "on"
+      FIREWALL_INPUT_PORTS: "8080"
+      VPN_PORT_FORWARDING_UP_COMMAND: >-
+        /bin/sh -c 'wget -qO- -T 5
+        --header "Referer: http://127.0.0.1:8080/"
+        --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}"
+        http://127.0.0.1:8080/api/v2/app/setPreferences'
+      VPN_PORT_FORWARDING_DOWN_COMMAND: >-
+        /bin/sh -c 'wget -qO- -T 5
+        --header "Referer: http://127.0.0.1:8080/"
+        --post-data "json={\"listen_port\":0,\"current_network_interface\":\"lo\"}"
+        http://127.0.0.1:8080/api/v2/app/setPreferences'
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+    ports:
+      - "${MEDIA_BIND_IP:?Set MEDIA_BIND_IP}:8080:8080"
+    volumes:
+      - ./gluetun:/gluetun
+
+  qbittorrent:
+    <<: *app-defaults
+    image: lscr.io/linuxserver/qbittorrent:latest
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      <<: *app-environment
+      WEBUI_PORT: "8080"
+    volumes:
+      - ./qbittorrent:/config
+      - type: bind
+        source: "${MEDIA_MOUNT:?Set MEDIA_MOUNT}/torrents"
+        target: /data/nas1/torrents
+        bind:
+          create_host_path: false
+
+  prowlarr:
+    <<: *app-defaults
+    image: lscr.io/linuxserver/prowlarr:latest
+    environment:
+      <<: *app-environment
+    ports:
+      - "${MEDIA_BIND_IP}:9696:9696"
+    volumes:
+      - ./prowlarr:/config
+
+  radarr:
+    <<: *app-defaults
+    image: lscr.io/linuxserver/radarr:latest
+    environment:
+      <<: *app-environment
+    ports:
+      - "${MEDIA_BIND_IP}:7878:7878"
+    volumes:
+      - ./radarr:/config
+      - type: bind
+        source: "${MEDIA_MOUNT}"
+        target: /data/nas1
+        bind:
+          create_host_path: false
+
+  sonarr:
+    <<: *app-defaults
+    image: lscr.io/linuxserver/sonarr:latest
+    environment:
+      <<: *app-environment
+    ports:
+      - "${MEDIA_BIND_IP}:8989:8989"
+    volumes:
+      - ./sonarr:/config
+      - type: bind
+        source: "${MEDIA_MOUNT}"
+        target: /data/nas1
+        bind:
+          create_host_path: false
+
+  nzbget:
+    <<: *app-defaults
+    image: lscr.io/linuxserver/nzbget:latest
+    environment:
+      <<: *app-environment
+      NZBGET_USER: "${NZBGET_USER:?Set NZBGET_USER}"
+      NZBGET_PASS: "${NZBGET_PASS:?Set NZBGET_PASS}"
+    ports:
+      - "${MEDIA_BIND_IP}:6789:6789"
+    volumes:
+      - ./nzbget:/config
+      - type: bind
+        source: "${MEDIA_MOUNT}/usenet"
+        target: /data/nas1/usenet
+        bind:
+          create_host_path: false
+
+  bazarr:
+    <<: *app-defaults
+    image: lscr.io/linuxserver/bazarr:latest
+    environment:
+      <<: *app-environment
+    ports:
+      - "${MEDIA_BIND_IP}:6767:6767"
+    volumes:
+      - ./bazarr:/config
+      - type: bind
+        source: "${MEDIA_MOUNT}/library"
+        target: /data/nas1/library
+        bind:
+          create_host_path: false

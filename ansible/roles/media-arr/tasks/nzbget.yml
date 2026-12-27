@@ -1,0 +1,25 @@
+- name: Configure Eweka and NZBGet storage
+  no_log: true
+  when: not ansible_check_mode
+  block:
+    - name: Update managed NZBGet settings
+      ansible.builtin.lineinfile:
+        path: "{{ arr_project_dir }}/nzbget/nzbget.conf"
+        regexp: "^{{ item.key | regex_escape }}="
+        line: "{{ item.key }}={{ item.value }}"
+        owner: "{{ arr_uid }}"
+        group: "{{ arr_gid }}"
+        mode: "0600"
+      loop: "{{ arr_nzbget_settings | dict2items }}"
+      register: arr_nzbget_config
+      diff: false
+
+    - name: Restart only NZBGet when its settings change
+      community.docker.docker_compose_v2:
+        project_src: "{{ arr_project_dir }}"
+        services: [nzbget]
+        dependencies: false
+        state: restarted
+        wait: true
+        wait_timeout: 90
+      when: arr_nzbget_config.changed
