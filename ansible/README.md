@@ -81,11 +81,16 @@ ansible-playbook playbooks/infra1.yml --syntax-check
 
 Syntax checks alone do not evaluate templates or deploy remote `.env` files.
 
-## Grafana SMART email
+## Grafana image rendering service and SMART email
+
+The Grafana role deploys the renderer on the private Compose network using
+a shared token. Generate it once with `openssl rand -hex 32` and set
+`GRAFANA_RENDERER_TOKEN` in the root .env before deployment.
 
 Set these variables in the Git-ignored repository-root `.env` file. Use a Brevo SMTP key for the password.
 
 ```dotenv
+GRAFANA_RENDERER_TOKEN=''
 GRAFANA_SMTP_HOST='smtp-relay.brevo.com:587'
 GRAFANA_SMTP_USER=''
 GRAFANA_SMTP_FROM_ADDRESS=''

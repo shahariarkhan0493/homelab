@@ -5,6 +5,7 @@
     fail_msg: "Set {{ item }} in the repository-root .env and export it before deployment."
     quiet: true
   loop:
+    - GRAFANA_RENDERER_TOKEN
     - GRAFANA_SMTP_HOST
     - GRAFANA_SMTP_USER
     - GRAFANA_SMTP_FROM_ADDRESS
