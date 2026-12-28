@@ -4,6 +4,7 @@
     state: directory
     owner: root
     group: root
+    mode: "0755"
   loop:
     - /opt/homepage
     - /opt/homepage/config
@@ -14,6 +15,7 @@
     dest: /opt/homepage/docker-compose.yml
     owner: root
     group: root
+    mode: "0644"
 
 - name: Start homepage container
   community.docker.docker_compose_v2:
