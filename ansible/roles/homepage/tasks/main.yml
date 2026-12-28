@@ -1,49 +1,26 @@
-- name: Require exported Homepage settings before making changes
-  ansible.builtin.assert:
-    that:
-      - lookup('ansible.builtin.env', 'HOMEPAGE_ALLOWED_HOSTS') | trim | length > 0
-    fail_msg: Set HOMEPAGE_ALLOWED_HOSTS in the repository-root .env and export it before deployment.
-    quiet: true
+- name: Configure discovery labels on existing application hosts
+  ansible.builtin.include_tasks:
+    file: labels.yml
+    apply:
+      tags: [homepage-labels]
+  loop: "{{ homepage_label_projects.keys() | list }}"
+  loop_control:
+    loop_var: homepage_target_host
+    label: "{{ homepage_target_host }}"
+  tags: [homepage-labels]
 
-- name: Make Homepage directories
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-  loop:
-    - /opt/homepage
-    - /opt/homepage/config
+- name: Configure remote discovery proxies
+  ansible.builtin.include_tasks:
+    file: discovery.yml
+    apply:
+      delegate_to: "{{ homepage_target_host }}"
+      tags: [homepage-discovery]
+  loop: "{{ homepage_discovery_hosts }}"
+  loop_control:
+    loop_var: homepage_target_host
+    label: "{{ homepage_target_host }}"
+  tags: [homepage-discovery]
 
-- name: Write Homepage settings to the Compose environment
-  ansible.builtin.template:
-    src: env.j2
-    dest: /opt/homepage/.env
-    owner: root
-    group: root
-    mode: "0600"
-
-- name: Copy docker-compose.yml for homepage
-  ansible.builtin.copy:
-    src: docker-compose.yml
-    dest: /opt/homepage/docker-compose.yml
-    owner: root
-    group: root
-    mode: "0644"
-
-- name: Start homepage container
-  community.docker.docker_compose_v2:
-    project_src: /opt/homepage
-    state: present
-    pull: missing
-    wait: true
-
-- name: Verify Homepage web interface
-  ansible.builtin.uri:
-    url: http://127.0.0.1:3002
-    status_code: 200
-  register: homepage_health
-  retries: 3
-  delay: 5
-  until: homepage_health.status == 200
+- name: Configure the Homepage dashboard on infra1
+  ansible.builtin.import_tasks: dashboard.yml
+  tags: [homepage-dashboard]

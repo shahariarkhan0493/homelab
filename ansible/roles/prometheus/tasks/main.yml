@@ -17,6 +17,14 @@
     group: "65534"
     mode: "0755"
 
+- name: Write prometheus address for Homepage discovery labels
+  ansible.builtin.template:
+    src: env.j2
+    dest: /opt/prometheus/.env
+    owner: root
+    group: root
+    mode: "0600"
+
 - name: Copy docker-compose.yml for prometheus
   ansible.builtin.copy:
     src: docker-compose.yml

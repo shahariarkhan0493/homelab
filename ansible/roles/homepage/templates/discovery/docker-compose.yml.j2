@@ -1,0 +1,19 @@
+name: homepage-discovery
+services:
+  dockerproxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+  discovery:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    depends_on:
+      - dockerproxy
+    ports:
+      - "{{ hostvars[homepage_target_host].ansible_host }}:2376:2376"
+    volumes:
+      - ./discovery.conf:/etc/nginx/conf.d/default.conf:ro

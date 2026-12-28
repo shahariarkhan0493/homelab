@@ -167,3 +167,11 @@ Remove the check flags to apply. The existing NAS probe picks up snapshots
 on its next run. Use the site storage command above to update probes and
 Grafana together. Snapshots share the pool with the originals and cannot
 recover a lost pool.
+
+## Homepage dashboard and discovery
+
+The [Homepage role](roles/homepage/README.md) configures the dashboard on infra1
+and discovers application containers through their Compose labels. Remote
+Docker discovery on media1 and immich uses source-restricted, read-only proxies.
+See the role README for the deployment order and private-LAN requirements.
+`--skip-tags homepage` excludes both Homepage and its remote discovery proxies.

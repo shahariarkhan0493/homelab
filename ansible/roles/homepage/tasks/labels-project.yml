@@ -1,0 +1,53 @@
+- name: Read the deployed application Compose definition
+  ansible.builtin.slurp:
+    src: "{{ homepage_project.path }}/docker-compose.yml"
+  register: homepage_deployed_compose
+  no_log: true
+
+- name: Preserve deployed application settings and load desired discovery labels
+  ansible.builtin.set_fact:
+    homepage_labelled_compose: "{{ homepage_deployed_compose.content | b64decode | replace('MEDIA_BIND_IP', 'MEDIA1_IP') | from_yaml }}"
+    homepage_label_source: "{{ lookup('ansible.builtin.file', role_path ~ '/../' ~ homepage_project.role ~ '/files/docker-compose.yml') | from_yaml }}"
+  no_log: true
+
+- name: Merge only Homepage labels into deployed application services
+  ansible.builtin.set_fact:
+    homepage_labelled_compose: >-
+      {{ homepage_labelled_compose | combine({'services': {item.key: {'labels': item.value.labels}}}, recursive=true) }}
+  loop: "{{ homepage_label_source.services | dict2items }}"
+  when: item.value.labels is defined
+  no_log: true
+
+- name: Set the application address used by discovery labels
+  ansible.builtin.lineinfile:
+    path: "{{ homepage_project.path }}/.env"
+    regexp: "^{{ '(MEDIA_BIND_IP|MEDIA1_IP)' if homepage_project.ip_var == 'MEDIA1_IP' else homepage_project.ip_var }}="
+    line: "{{ homepage_project.ip_var }}={{ lookup('ansible.builtin.env', homepage_project.ip_var, default=undef()) | to_json }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0600"
+    backup: true
+  no_log: true
+  diff: false
+
+- name: Install discovery labels while retaining existing application settings
+  ansible.builtin.copy:
+    content: "{{ homepage_labelled_compose | to_nice_yaml(indent=2, width=1000) }}"
+    dest: "{{ homepage_project.path }}/docker-compose.yml"
+    owner: root
+    group: "{{ homepage_project.group | default('root') }}"
+    mode: "{{ homepage_project.mode | default('0644') }}"
+    backup: true
+  no_log: true
+  diff: false
+
+- name: Apply application discovery labels
+  community.docker.docker_compose_v2:
+    project_src: "{{ homepage_project.path }}"
+    files: "{{ ['docker-compose.yml', 'docker-compose.gpu.yml'] if homepage_project.gpu | default(false) else ['docker-compose.yml'] }}"
+    state: present
+    pull: never
+    wait: true
+    wait_timeout: 300
+  no_log: true
