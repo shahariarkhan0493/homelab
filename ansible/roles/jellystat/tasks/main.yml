@@ -41,6 +41,10 @@
     wait_timeout: 180
   when: not ansible_check_mode
 
-- name: Report Jellystat setup address
+- name: Configure Jellystat
+  ansible.builtin.import_tasks: configure.yml
+  when: not ansible_check_mode
+
+- name: Report Jellystat address
   ansible.builtin.debug:
-    msg: "Complete Jellystat setup at http://{{ ansible_host }}:3000 and connect Jellyfin at http://{{ ansible_host }}:8096."
+    msg: "Login to Jellystat at http://{{ ansible_host }}:3000"

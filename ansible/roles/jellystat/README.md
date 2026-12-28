@@ -1,4 +1,4 @@
-# Jellystat Docker configuration
+# Jellystat configuration
 
 The project is intended for `/opt/jellystat` on media1 host:
 
@@ -38,6 +38,18 @@ and renders these settings plus hardcoded `TZ=Europe/London` into
 versioned data directory and manages its internal permissions. Do not force the
 media UID/GID onto PostgreSQL data. Existing private root values are not changed.
 
+## Docker-compose
+
+For a local configuration check from the repo's `ansible/` directory on a
+machine with Docker Compose installed:
+
+```sh
+docker compose --env-file ../.env -f roles/jellystat/files/docker-compose.yml config
+```
+
+This only validates configuration.
+
+
 ## Deploy with Ansible
 
 From `ansible/`:
@@ -49,26 +61,24 @@ set +a
 ansible-playbook playbooks/media1.yml --limit media1 --tags jellystat
 ```
 
-This starts Jellystat and PostgreSQL and waits for their health checks. No application login or Jellyfin API connection is automated. 
+This starts Jellystat and PostgreSQL and waits for their health checks.
 
-Finish the Jellystat wizard using Jellyfin address. 
-Create a dedicated Jellyfin API key for Jellystat.
+The inital Jellystat setup is automated by the `configure.yml` tasks:
+- Takes admin login from env file
+- Connects to jellyfin server
 
-On media1, check:
+Jellystat v2 exposes APIs for initial account creation, login and server configuration, which are used by `configure.yml` to automate the wizard using standard Ansible uri tasks.
+
+On media1 host, check:
 
 ```sh
 sudo docker compose --project-directory /opt/jellystat ps
 ```
 
 
-For a local configuration check from the repo's `ansible/` directory on a
-machine with Docker Compose installed:
+## References 
 
-```sh
-docker compose --env-file ../.env -f roles/jellystat/files/docker-compose.yml config
-```
-
-This only validates configuration.
-
-Upstream references: [Jellystat v2 Compose](https://github.com/JellyStat/Jellystat/blob/main/docker-compose.yml),
-[environment example](https://github.com/JellyStat/Jellystat/blob/main/.env.example).
+- [Jellystat v2 Compose](https://github.com/JellyStat/Jellystat/blob/main/docker-compose.yml)
+- [environment example](https://github.com/JellyStat/Jellystat/blob/main/.env.example).
+- [authentication controller](https://github.com/JellyStat/JellyStat-API-Core/blob/main/Controllers/AuthController.cs)
+- [server configuration controller](https://github.com/JellyStat/JellyStat-API-Core/blob/main/Controllers/ApiController.cs)

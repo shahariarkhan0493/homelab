@@ -1,0 +1,65 @@
+- name: Configure Jellystat initial setup
+  no_log: true
+  vars:
+    jellystat_url: "http://{{ ansible_host }}:3000"
+    jellystat_admin_username: "{{ lookup('ansible.builtin.env', 'JELLYSTAT_ADMIN_USERNAME', default=undef()) }}"
+    jellystat_admin_password: "{{ lookup('ansible.builtin.env', 'JELLYSTAT_ADMIN_PASSWORD', default=undef()) }}"
+    jellystat_jellyfin_key: "{{ lookup('ansible.builtin.env', 'JELLYSTAT_JELLYFIN_API_KEY', default=undef()) }}"
+
+  block:
+    - name: Read Jellystat setup state
+      ansible.builtin.uri:
+        url: "{{ jellystat_url }}/System/Info"
+        use_proxy: false
+      register: jellystat_info
+      changed_when: false
+
+    - name: Complete unfinished Jellystat setup
+      when: >-
+        (jellystat_info.json.State | default(jellystat_info.json.state))
+        != 'Configured'
+      vars:
+        jellystat_setup_state: "{{ jellystat_info.json.State | default(jellystat_info.json.state) }}"
+
+      block:
+        - name: Create the first Jellystat administrator
+          ansible.builtin.uri:
+            url: "{{ jellystat_url }}/Auth/CreateUser"
+            method: POST
+            body_format: json
+            body:
+              Username: "{{ jellystat_admin_username }}"
+              Password: "{{ jellystat_admin_password }}"
+            status_code: 200
+            use_proxy: false
+          when: jellystat_setup_state == 'Unconfigured'
+          changed_when: true
+
+        - name: Log in to Jellystat
+          ansible.builtin.uri:
+            url: "{{ jellystat_url }}/Auth/Login"
+            method: POST
+            body_format: json
+            body:
+              Username: "{{ jellystat_admin_username }}"
+              Password: "{{ jellystat_admin_password }}"
+            status_code: 200
+            use_proxy: false
+          register: jellystat_login
+          changed_when: false
+
+        - name: Connect Jellystat to Jellyfin
+          ansible.builtin.uri:
+            url: "{{ jellystat_url }}/Api/UpdateConfig"
+            method: POST
+            headers:
+              Authorization: "Bearer {{ jellystat_login.json.token }}"
+            body_format: json
+            body:
+              URL: "http://{{ ansible_host }}:8096"
+              ExternalURL: "http://{{ ansible_host }}:8096"
+              APIKey: "{{ jellystat_jellyfin_key }}"
+              Type: Jellyfin
+            status_code: 200
+            use_proxy: false
+          changed_when: true
