@@ -69,3 +69,34 @@ values accessible through inspection, is available to the authorised reader.
 Changing `INFRA1_IP` requires updating both remote proxies as well as Homepage so the source-address rules match.
 
 Reference: https://gethomepage.dev/configs/docker/#using-docker-socket-proxy
+
+## Focused deployment
+
+From `ansible/`, export the repository-root environment and run:
+
+```sh
+set -a
+. ../.env
+set +a
+ansible-playbook playbooks/homepage.yml
+```
+
+This playbook applies discovery labels to existing application projects, starts
+remote discovery on media1 and immich, then deploys Homepage on infra1. It
+requires the application projects and Docker to be installed already.
+
+The label tasks merge Homepage labels from the repository into each deployed
+Compose file, preserving its image versions and other settings. They migrate
+`MEDIA_BIND_IP` to `MEDIA1_IP` in the media projects and add the host address to
+each project's `.env`. Existing files are backed up before modification.
+Application images are not pulled, no application API setup tasks run, and
+Jellyfin's existing GPU override is retained.
+
+Use `--tags homepage-labels`, `--tags homepage-discovery`, or
+`--tags homepage-dashboard` to select a stage. Use `--check` for a dry run.
+`--skip-tags homepage` excludes all three stages. Runtime HTTP checks skip in
+check mode, as do container tasks before a project's first deployment.
+
+Normal application roles still deploy their complete repository Compose files
+and environment templates, including other pending application changes.
+Review those separately before running the full host playbooks.
