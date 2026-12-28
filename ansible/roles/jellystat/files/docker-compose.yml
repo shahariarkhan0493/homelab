@@ -1,0 +1,59 @@
+services:
+  jellystat-db:
+    image: postgres:18
+    container_name: jellystat-db
+    restart: unless-stopped
+    shm_size: "1gb"
+    environment:
+      POSTGRES_USER: ${JELLYSTAT_DB_USERNAME}
+      POSTGRES_PASSWORD: ${JELLYSTAT_DB_PASSWORD}
+      POSTGRES_DB: ${JELLYSTAT_DB_NAME:-jellystat}
+    volumes:
+      # Do not edit the next line. If you want to change the database storage location on your system, edit the value of JELLYSTAT_DB_DATA_LOCATION in the .env file
+      - ${JELLYSTAT_DB_DATA_LOCATION}:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --dbname=$${POSTGRES_DB} --username=$${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-file: "5"
+        max-size: "10m"
+
+  jellystat:
+    image: ghcr.io/jellystat/jellystat-api-core:latest
+    container_name: jellystat
+    restart: unless-stopped
+    environment:
+      DB_HOST: jellystat-db
+      DB_PORT: 5432
+      DB_USERNAME: ${JELLYSTAT_DB_USERNAME}
+      DB_PASSWORD: ${JELLYSTAT_DB_PASSWORD}
+      DB_NAME: ${JELLYSTAT_DB_NAME:-jellystat}
+      JWT_KEY: ${JWT_KEY}
+      TZ: ${TZ}
+    volumes:
+      - jellystat-backups:/app/backups
+    ports:
+      - "${MEDIA_BIND_IP}:3000:8080"
+    depends_on:
+      jellystat-db:
+        condition: service_healthy
+    healthcheck:
+      # The .NET image has no curl/wget, so use bash's /dev/tcp to request an anonymous endpoint
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /auth/config HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-file: "5"
+        max-size: "10m"
+
+volumes:
+  jellystat-db:
+  jellystat-backups:

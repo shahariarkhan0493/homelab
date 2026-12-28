@@ -1,0 +1,50 @@
+- name: Create Jellystat project directory
+  ansible.builtin.file:
+    path: "{{ jellystat_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Create PostgreSQL storage directory
+  ansible.builtin.file:
+    path: "{{ jellystat_db_data_location }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy Jellystat Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ jellystat_project_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0640"
+
+- name: Generate Jellystat environment from the root environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ jellystat_project_dir }}/.env"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+
+- name: Start Jellystat
+  community.docker.docker_compose_v2:
+    project_src: "{{ jellystat_project_dir }}"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 180
+  when: not ansible_check_mode
+
+- name: Configure Jellystat
+  ansible.builtin.import_tasks: configure.yml
+  when: not ansible_check_mode
+
+- name: Report Jellystat address
+  ansible.builtin.debug:
+    msg: "Login to Jellystat at http://{{ ansible_host }}:3000"

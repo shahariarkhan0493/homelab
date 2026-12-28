@@ -275,23 +275,21 @@
           - "Future container storage path: /data/nas1."
       tags: [media-mount]
 
-    - name: Prepare Arr stack
-      ansible.builtin.include_role:
-        name: media-arr
-        apply:
-          tags: [media-arr]
+# Application roles run after the preceding play prepares the host and NFS.
+- name: Deploy media1 applications
+  hosts: media1
+  become: true
+  gather_facts: false
+
+  roles:
+    - role: media-arr
       tags: [media-arr]
 
-    - name: Deploy Jellyfin
-      ansible.builtin.include_role:
-        name: jellyfin
-        apply:
-          tags: [jellyfin]
+    - role: jellyfin
       tags: [jellyfin]
 
-    - name: Deploy Seerr
-      ansible.builtin.include_role:
-        name: seerr
-        apply:
-          tags: [seerr]
+    - role: seerr
       tags: [seerr]
+
+    - role: jellystat
+      tags: [jellystat]
