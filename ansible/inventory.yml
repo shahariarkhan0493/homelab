@@ -1,25 +1,19 @@
 all:
+  vars:
+    ansible_user: "{{ lookup('ansible.builtin.env', 'ANSIBLE_SSH_USER', default=undef()) }}"
+    ansible_ssh_private_key_file: ~/.ssh/id_ed25519
   hosts:
     pve1:
-      ansible_host: 192.168.1.2
-      ansible_user: root
-      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      ansible_host: "{{ lookup('ansible.builtin.env', 'PVE1_IP', default=undef()) }}"
+      ansible_user: "{{ lookup('ansible.builtin.env', 'PVE1_SSH_USER', default=undef()) }}"
     infra1:
-      ansible_host: 192.168.1.4
-      ansible_user: skhomelab
-      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      ansible_host: "{{ lookup('ansible.builtin.env', 'INFRA1_IP', default=undef()) }}"
     immich:
       node_exporter_install_method: apt
-      ansible_host: 192.168.1.5
-      ansible_user: skhomelab
-      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      ansible_host: "{{ lookup('ansible.builtin.env', 'IMMICH_IP', default=undef()) }}"
     nas1:
-      ansible_host: 192.168.1.3
-      ansible_user: skhomelab
-      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      ansible_host: "{{ lookup('ansible.builtin.env', 'NAS1_IP', default=undef()) }}"
       node_exporter_install_method: apt
     media1:
-      ansible_host: 192.168.1.6
-      ansible_user: skhomelab
-      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      ansible_host: "{{ lookup('ansible.builtin.env', 'MEDIA1_IP', default=undef()) }}"
       node_exporter_install_method: apt

@@ -1,3 +1,10 @@
+- name: Require exported Homepage settings before making changes
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.env', 'HOMEPAGE_ALLOWED_HOSTS') | trim | length > 0
+    fail_msg: Set HOMEPAGE_ALLOWED_HOSTS in the repository-root .env and export it before deployment.
+    quiet: true
+
 - name: Make Homepage directories
   ansible.builtin.file:
     path: "{{ item }}"
@@ -8,6 +15,14 @@
   loop:
     - /opt/homepage
     - /opt/homepage/config
+
+- name: Write Homepage settings to the Compose environment
+  ansible.builtin.template:
+    src: env.j2
+    dest: /opt/homepage/.env
+    owner: root
+    group: root
+    mode: "0600"
 
 - name: Copy docker-compose.yml for homepage
   ansible.builtin.copy:

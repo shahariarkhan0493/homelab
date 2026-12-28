@@ -8,7 +8,7 @@ The project is intended for `/opt/jellystat` on media1 host:
 | Docker named volume `jellystat-backups` (project-prefixed) | `/app/backups` | Jellystat's backup files; Docker creates the volume |
 
 The database port is internal only. Jellystat publishes
-`server_ip:3000` → container port `8080`, using `MEDIA_BIND_IP` from the root
+`server_ip:3000` → container port `8080`, using `MEDIA1_IP` from the root
 environment. No media mount, VPN or GPU access is required. During the app's
 setup wizard, connect Jellyfin using `http://server_ip:8096`, not localhost.
 
@@ -18,8 +18,8 @@ Keep the existing root `.env` as the private source. Do not create a second
 developer-maintained `.env` inside this role. Set these existing keys locally:
 
 ```dotenv
-# MEDIA_BIND_IP is already shared with your other media applications.
-MEDIA_BIND_IP=server_ip
+# MEDIA1_IP is already shared with your other media applications.
+MEDIA1_IP=server_ip
 JELLYSTAT_DB_USERNAME=jellystat
 JELLYSTAT_DB_PASSWORD='your-dedicated-database-password'
 JELLYSTAT_DB_NAME=jellystat

@@ -6,7 +6,7 @@ services:
     container_name: jellyfin
     user: "${PUID:?Set PUID}:${PGID:?Set PGID}"
     ports:
-      - "${MEDIA_BIND_IP:?Set MEDIA_BIND_IP}:8096:8096"
+      - "${MEDIA1_IP:?Set MEDIA1_IP}:8096:8096"
     volumes:
       - ./config:/config
       - ./cache:/cache

@@ -9,7 +9,7 @@ services:
       TZ: Europe/London
       LOG_LEVEL: info
     ports:
-      - "${MEDIA_BIND_IP:?Set MEDIA_BIND_IP}:5055:5055"
+      - "${MEDIA1_IP:?Set MEDIA1_IP}:5055:5055"
     volumes:
       - ./config:/app/config
     healthcheck:

@@ -51,12 +51,25 @@ before invoking Ansible. Ansible's environment lookup reads exported variables;
 it does not automatically load `.env`. Source only your trusted local file.
 Run playbooks from `ansible/` so the inventory, roles and filter plugin resolve.
 
+Inventory addresses come from `PVE1_IP`, `INFRA1_IP`, `IMMICH_IP`, `NAS1_IP`,
+and `MEDIA1_IP`. `ANSIBLE_SSH_USER` is the common SSH user; `PVE1_SSH_USER`
+overrides it for pve1. Set these in the root `.env` before running any Ansible
+command, including inventory inspection. Missing variables fail when resolved.
+
+`HOMEPAGE_ALLOWED_HOSTS` uses a double-quoted shell assignment referencing
+`${INFRA1_IP}`, so the IP is defined only once. Keep that assignment after
+`INFRA1_IP` in `.env`; reload the environment after changing an address.
+Add any other browser hostnames (including port `3002`) to this comma-separated list.
+Only the Homepage setting is rendered to `/opt/homepage/.env`.
+
+
 Roles render explicit subsets into root-owned, mode-0600 files:
 
 | Role | Remote environment | Settings |
 | --- | --- | --- |
 | media-arr | `/opt/media/.env` | Media paths/IDs, ProtonVPN and NZBGet |
 | immich | `/opt/immich/.env` | Immich paths, version, timezone and database |
+| homepage | `/opt/homepage/.env` | Allowed browser hosts |
 | grafana | `/opt/grafana/.env` | Grafana SMTP and alert settings |
 | jellyfin | `/opt/jellyfin/.env` | Media paths/IDs only; preparation role, not yet started |
 

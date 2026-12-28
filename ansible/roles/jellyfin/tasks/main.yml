@@ -51,6 +51,7 @@
     argv: [stat, -c, '%g', /dev/dri/renderD128]
   register: jellyfin_render_group
   changed_when: false
+  check_mode: false
   when: jellyfin_gpu_enabled | bool
 
 - name: Copy GPU Compose override

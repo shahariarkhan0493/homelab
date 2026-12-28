@@ -46,7 +46,7 @@ services:
     sysctls:
       net.ipv6.conf.all.disable_ipv6: "1"
     ports:
-      - "${MEDIA_BIND_IP:?Set MEDIA_BIND_IP}:8080:8080"
+      - "${MEDIA1_IP:?Set MEDIA1_IP}:8080:8080"
     volumes:
       - ./gluetun:/gluetun
 
@@ -75,7 +75,7 @@ services:
     environment:
       <<: *app-environment
     ports:
-      - "${MEDIA_BIND_IP}:9696:9696"
+      - "${MEDIA1_IP}:9696:9696"
     volumes:
       - ./prowlarr:/config
 
@@ -85,7 +85,7 @@ services:
     environment:
       <<: *app-environment
     ports:
-      - "${MEDIA_BIND_IP}:7878:7878"
+      - "${MEDIA1_IP}:7878:7878"
     volumes:
       - ./radarr:/config
       - type: bind
@@ -100,7 +100,7 @@ services:
     environment:
       <<: *app-environment
     ports:
-      - "${MEDIA_BIND_IP}:8989:8989"
+      - "${MEDIA1_IP}:8989:8989"
     volumes:
       - ./sonarr:/config
       - type: bind
@@ -117,7 +117,7 @@ services:
       NZBGET_USER: "${NZBGET_USER:?Set NZBGET_USER}"
       NZBGET_PASS: "${NZBGET_PASS:?Set NZBGET_PASS}"
     ports:
-      - "${MEDIA_BIND_IP}:6789:6789"
+      - "${MEDIA1_IP}:6789:6789"
     volumes:
       - ./nzbget:/config
       - type: bind
@@ -132,7 +132,7 @@ services:
     environment:
       <<: *app-environment
     ports:
-      - "${MEDIA_BIND_IP}:6767:6767"
+      - "${MEDIA1_IP}:6767:6767"
     volumes:
       - ./bazarr:/config
       - type: bind
