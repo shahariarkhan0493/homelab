@@ -1,0 +1,6 @@
+# Docker applications are discovered from their Compose labels.
+- Infrastructure:
+    - Proxmox:
+        icon: proxmox.png
+        href: {{ ('https://' ~ hostvars['pve1'].ansible_host ~ ':8006') | to_json }}
+        description: Virtual machines and host management

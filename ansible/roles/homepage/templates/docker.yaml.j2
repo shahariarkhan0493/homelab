@@ -1,0 +1,10 @@
+# This tells Homepage which Docker hosts to query for discovery and container status.
+# Managed by Ansible. Remote endpoints are restricted to infra1.
+infra1:
+  host: dockerproxy
+  port: 2375
+{% for host in ['media1', 'immich'] %}
+{{ host }}:
+  host: {{ hostvars[host].ansible_host | to_json }}
+  port: 2376
+{% endfor %}

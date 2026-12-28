@@ -1,5 +1,11 @@
 services:
   prometheus:
+    labels:
+      homepage.group: Monitoring
+      homepage.name: Prometheus
+      homepage.icon: prometheus.png
+      homepage.href: "http://${INFRA1_IP:?Set INFRA1_IP}:9090"
+      homepage.description: Metrics and queries
     image: prom/prometheus:v3.14.0
     restart: always
     command:

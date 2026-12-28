@@ -23,6 +23,12 @@ services:
         max-size: "10m"
 
   jellystat:
+    labels:
+      homepage.group: Media
+      homepage.name: Jellystat
+      homepage.icon: jellystat.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:3000"
+      homepage.description: Jellyfin viewing statistics
     image: ghcr.io/jellystat/jellystat-api-core:latest
     container_name: jellystat
     restart: unless-stopped

@@ -32,12 +32,65 @@
     group: root
     mode: "0644"
 
+- name: Install Homepage dashboard and discovery configuration
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/homepage/config/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - docker.yaml
+    - services.yaml
+  register: homepage_templates
+
+- name: Install Homepage appearance and information widgets
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/opt/homepage/config/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - settings.yaml
+    - widgets.yaml
+    - bookmarks.yaml
+  register: homepage_files
+
+- name: Verify remote discovery endpoints are reachable from infra1
+  ansible.builtin.uri:
+    url: "http://{{ hostvars[item].ansible_host }}:2376/_ping"
+    status_code: 200
+  loop: [media1, immich]
+  register: homepage_discovery_health
+  retries: 3
+  delay: 5
+  until: homepage_discovery_health.status == 200
+  when: not ansible_check_mode
+
+- name: Check whether the Homepage Compose file is already deployed
+  ansible.builtin.stat:
+    path: /opt/homepage/docker-compose.yml
+  register: homepage_compose
+
 - name: Start homepage container
   community.docker.docker_compose_v2:
     project_src: /opt/homepage
     state: present
     pull: missing
     wait: true
+  register: homepage_start
+  when: not ansible_check_mode or homepage_compose.stat.exists
+
+- name: Restart Homepage when dashboard configuration changes
+  community.docker.docker_compose_v2:
+    project_src: /opt/homepage
+    state: restarted
+    services: [homepage]
+    wait: true
+  when:
+    - not ansible_check_mode or homepage_compose.stat.exists
+    - (homepage_templates.changed or homepage_files.changed) and not homepage_start.changed
 
 - name: Verify Homepage web interface
   ansible.builtin.uri:
@@ -47,3 +100,4 @@
   retries: 3
   delay: 5
   until: homepage_health.status == 200
+  when: not ansible_check_mode

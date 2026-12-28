@@ -51,6 +51,12 @@ services:
       - ./gluetun:/gluetun
 
   qbittorrent:
+    labels:
+      homepage.group: Downloads
+      homepage.name: qBittorrent
+      homepage.icon: qbittorrent.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:8080"
+      homepage.description: Torrent downloads
     <<: *app-defaults
     image: lscr.io/linuxserver/qbittorrent:latest
     network_mode: "service:gluetun"
@@ -70,6 +76,12 @@ services:
           create_host_path: false
 
   prowlarr:
+    labels:
+      homepage.group: Downloads
+      homepage.name: Prowlarr
+      homepage.icon: prowlarr.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:9696"
+      homepage.description: Indexer management
     <<: *app-defaults
     image: lscr.io/linuxserver/prowlarr:latest
     environment:
@@ -80,6 +92,12 @@ services:
       - ./prowlarr:/config
 
   radarr:
+    labels:
+      homepage.group: Media
+      homepage.name: Radarr
+      homepage.icon: radarr.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:7878"
+      homepage.description: Movie library management
     <<: *app-defaults
     image: lscr.io/linuxserver/radarr:latest
     environment:
@@ -95,6 +113,12 @@ services:
           create_host_path: false
 
   sonarr:
+    labels:
+      homepage.group: Media
+      homepage.name: Sonarr
+      homepage.icon: sonarr.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:8989"
+      homepage.description: Television library management
     <<: *app-defaults
     image: lscr.io/linuxserver/sonarr:latest
     environment:
@@ -110,6 +134,12 @@ services:
           create_host_path: false
 
   nzbget:
+    labels:
+      homepage.group: Downloads
+      homepage.name: NZBGet
+      homepage.icon: nzbget.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:6789"
+      homepage.description: Usenet downloads
     <<: *app-defaults
     image: lscr.io/linuxserver/nzbget:latest
     environment:
@@ -127,6 +157,12 @@ services:
           create_host_path: false
 
   bazarr:
+    labels:
+      homepage.group: Media
+      homepage.name: Bazarr
+      homepage.icon: bazarr.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:6767"
+      homepage.description: Subtitle management
     <<: *app-defaults
     image: lscr.io/linuxserver/bazarr:latest
     environment:

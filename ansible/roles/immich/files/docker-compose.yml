@@ -11,6 +11,12 @@ name: immich
 
 services:
   immich-server:
+    labels:
+      homepage.group: Photos
+      homepage.name: Immich
+      homepage.icon: immich.png
+      homepage.href: "http://${IMMICH_IP:?Set IMMICH_IP}:2283"
+      homepage.description: Photo library and backups
     container_name: immich_server
     image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-release}
     # extends:

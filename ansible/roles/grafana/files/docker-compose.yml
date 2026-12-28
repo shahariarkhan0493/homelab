@@ -6,6 +6,12 @@ services:
       AUTH_TOKEN: "${GRAFANA_RENDERER_TOKEN:?required}"
 
   grafana:
+    labels:
+      homepage.group: Monitoring
+      homepage.name: Grafana
+      homepage.icon: grafana.png
+      homepage.href: "http://${INFRA1_IP:?Set INFRA1_IP}:3000"
+      homepage.description: Dashboards and alerting
     depends_on:
       - renderer
     image: grafana/grafana:latest

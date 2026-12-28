@@ -1,0 +1,43 @@
+- name: Create Homepage discovery proxy directory
+  ansible.builtin.file:
+    path: /opt/homepage-discovery
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install source-restricted Docker discovery proxy
+  ansible.builtin.template:
+    src: "discovery/{{ item.src }}"
+    dest: "/opt/homepage-discovery/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: docker-compose.yml.j2, dest: docker-compose.yml }
+    - { src: discovery.conf.j2, dest: discovery.conf }
+  register: homepage_discovery_config
+
+- name: Check whether the discovery Compose file is already deployed
+  ansible.builtin.stat:
+    path: /opt/homepage-discovery/docker-compose.yml
+  register: homepage_discovery_compose
+
+- name: Start Homepage discovery proxy
+  community.docker.docker_compose_v2:
+    project_src: /opt/homepage-discovery
+    state: present
+    pull: missing
+    wait: true
+  register: homepage_discovery_start
+  when: not ansible_check_mode or homepage_discovery_compose.stat.exists
+
+- name: Reload discovery proxy when access configuration changes
+  community.docker.docker_compose_v2:
+    project_src: /opt/homepage-discovery
+    state: restarted
+    services: [discovery]
+    wait: true
+  when:
+    - not ansible_check_mode or homepage_discovery_compose.stat.exists
+    - homepage_discovery_config.changed and not homepage_discovery_start.changed

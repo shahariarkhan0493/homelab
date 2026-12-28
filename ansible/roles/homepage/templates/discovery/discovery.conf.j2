@@ -1,0 +1,15 @@
+# Managed by Ansible. HTTP on the private LAN only; never forward this port publicly.
+server {
+    listen 2376;
+    server_name _;
+    allow {{ hostvars['infra1'].ansible_host }};
+    deny all;
+
+    location / {
+        limit_except GET { deny all; }
+        proxy_pass http://dockerproxy:2375;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 60s;
+    }
+}

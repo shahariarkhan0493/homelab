@@ -2,6 +2,12 @@ name: jellyfin
 
 services:
   jellyfin:
+    labels:
+      homepage.group: Media
+      homepage.name: Jellyfin
+      homepage.icon: jellyfin.png
+      homepage.href: "http://${MEDIA1_IP:?Set MEDIA1_IP}:8096"
+      homepage.description: Movies and television
     image: jellyfin/jellyfin:latest
     container_name: jellyfin
     user: "${PUID:?Set PUID}:${PGID:?Set PGID}"
