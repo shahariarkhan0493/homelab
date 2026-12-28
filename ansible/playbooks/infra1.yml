@@ -24,6 +24,8 @@
       tags: [monitoring, grafana, zfs, storage, snapshots]
     - role: uptime-kuma
       tags: [monitoring, uptime-kuma]
+    - role: homepage
+      tags: [homepage]
     - role: artis3n.tailscale.machine
       vars:
         verbose: true

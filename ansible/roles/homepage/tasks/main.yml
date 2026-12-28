@@ -1,0 +1,32 @@
+- name: Make Homepage directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+  loop:
+    - /opt/homepage
+    - /opt/homepage/config
+
+- name: Copy docker-compose.yml for homepage
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: /opt/homepage/docker-compose.yml
+    owner: root
+    group: root
+
+- name: Start homepage container
+  community.docker.docker_compose_v2:
+    project_src: /opt/homepage
+    state: present
+    pull: missing
+    wait: true
+
+- name: Verify Homepage web interface
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3002
+    status_code: 200
+  register: homepage_health
+  retries: 3
+  delay: 5
+  until: homepage_health.status == 200
