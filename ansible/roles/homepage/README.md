@@ -8,7 +8,7 @@ the container. Export the repository-root `.env` before running Ansible.
 
 | Group | Applications |
 | --- | --- |
-| Infrastructure | Proxmox |
+| Infrastructure | Proxmox, Homelab Repository |
 | Monitoring | Grafana, Prometheus, Uptime Kuma |
 | Media | Jellyfin, Jellystat, Seerr, Radarr, Sonarr, Bazarr |
 | Downloads | qBittorrent, NZBGet, Prowlarr |
@@ -28,8 +28,8 @@ A discovery proxy is used to provide this connection.
 
 Homepage discovers labeled containers on the configured Docker engines.
 The labels live beside each app in its Compose file, so there is no duplicate
-application list in `services.yaml`. Only Proxmox, which is not a Docker app,
-is defined there. Compose resolves `INFRA1_IP`, `MEDIA1_IP`, and `IMMICH_IP`
+application list in `services.yaml`. Proxmox and the GitHub repository link
+are defined there. Compose resolves `INFRA1_IP`, `MEDIA1_IP`, and `IMMICH_IP`
 from each service's generated `.env`; all originate in the root `.env`.
 
 For a future application on an existing Docker host, add labels to its Compose
