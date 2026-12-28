@@ -1,6 +1,7 @@
 - ansible.builtin.import_playbook: nas1.yml
 - ansible.builtin.import_playbook: immich.yml
 - ansible.builtin.import_playbook: infra1.yml
+- ansible.builtin.import_playbook: media1.yml
 
 - name: Verify monitoring after all hosts are configured
   hosts: infra1
