@@ -1,0 +1,16 @@
+- name: Copy Jellystat Compose file
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ jellystat_project_dir }}/docker-compose.yml"
+    owner: root
+    group: media
+    mode: "0640"
+
+- name: Start Jellystat
+  community.docker.docker_compose_v2:
+    project_src: "{{ jellystat_project_dir }}"
+    files: "docker-compose.yml"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 180
