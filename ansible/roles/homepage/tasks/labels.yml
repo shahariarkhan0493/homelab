@@ -1,6 +1,10 @@
 - name: Apply discovery labels to existing application projects
-  ansible.builtin.include_tasks: labels-project.yml
-  loop: "{{ homepage_label_projects[inventory_hostname] }}"
+  ansible.builtin.include_tasks:
+    file: labels-project.yml
+    apply:
+      delegate_to: "{{ homepage_target_host }}"
+      tags: [homepage-labels]
+  loop: "{{ homepage_label_projects[homepage_target_host] }}"
   loop_control:
     loop_var: homepage_project
     label: "{{ homepage_project.role }}"

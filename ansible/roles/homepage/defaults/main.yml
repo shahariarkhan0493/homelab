@@ -11,3 +11,6 @@ homepage_label_projects:
     - { role: jellyfin, path: /opt/jellyfin, ip_var: MEDIA1_IP, group: media, mode: "0640", gpu: true }
     - { role: seerr, path: /opt/seerr, ip_var: MEDIA1_IP }
     - { role: jellystat, path: /opt/jellystat, ip_var: MEDIA1_IP, mode: "0640" }
+
+# Remote Docker hosts queried by Homepage on infra1.
+homepage_discovery_hosts: [media1, immich]

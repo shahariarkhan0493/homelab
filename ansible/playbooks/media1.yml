@@ -293,10 +293,3 @@
 
     - role: jellystat
       tags: [jellystat]
-
-  tasks:
-    - name: Configure Homepage remote discovery
-      ansible.builtin.import_role:
-        name: homepage
-        tasks_from: discovery
-      tags: [homepage, homepage-discovery]

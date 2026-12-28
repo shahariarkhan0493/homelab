@@ -70,20 +70,34 @@ Changing `INFRA1_IP` requires updating both remote proxies as well as Homepage s
 
 Reference: https://gethomepage.dev/configs/docker/#using-docker-socket-proxy
 
-## Focused deployment
+## Deployment through infra1
 
-From `ansible/`, export the repository-root environment and run:
+All Homepage deployment tasks and configuration live in this role. From
+`ansible/`, export the repository-root environment and run the infra1 playbook:
 
 ```sh
 set -a
 . ../.env
 set +a
-ansible-playbook playbooks/homepage.yml
+ansible-playbook playbooks/infra1.yml
 ```
 
-This playbook applies discovery labels to existing application projects, starts
-remote discovery on media1 and immich, then deploys Homepage on infra1. It
-requires the application projects and Docker to be installed already.
+To run only the Homepage role:
+
+```sh
+ansible-playbook playbooks/infra1.yml --tags homepage
+```
+
+`tasks/main.yml` orchestrates three stages:
+
+1. `tasks/labels.yml` delegates label updates to infra1, immich, and media1.
+2. `tasks/discovery.yml` delegates proxy configuration to media1 and immich.
+3. `tasks/dashboard.yml` configures Homepage on infra1.
+
+Application projects and Docker must already exist. The controller needs SSH
+and sudo access to all three hosts, including when the play targets only infra1.
+Remote addresses and SSH users come from the inventory. The remote Compose
+project remains `/opt/homepage-discovery` on media1 and immich.
 
 The label tasks merge Homepage labels from the repository into each deployed
 Compose file, preserving its image versions and other settings. They migrate
@@ -97,6 +111,7 @@ Use `--tags homepage-labels`, `--tags homepage-discovery`, or
 `--skip-tags homepage` excludes all three stages. Runtime HTTP checks skip in
 check mode, as do container tasks before a project's first deployment.
 
-Normal application roles still deploy their complete repository Compose files
-and environment templates, including other pending application changes.
-Review those separately before running the full host playbooks.
+The immich and media1 playbooks do not import Homepage tasks. Their application
+roles still deploy their complete repository Compose files and environment
+templates, including other pending application changes. A full infra1 playbook
+run likewise applies its other roles; use `--tags homepage` to scope it.
