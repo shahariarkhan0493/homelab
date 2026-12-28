@@ -25,6 +25,7 @@
 *.tfvars
 *.tfvars.json
 *.tfplan
+.DS_Store
 
 /docs
 
