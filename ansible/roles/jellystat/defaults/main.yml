@@ -1,0 +1,2 @@
+jellystat_project_dir: /opt/jellystat
+jellystat_db_data_location: "{{ lookup('ansible.builtin.env', 'JELLYSTAT_DB_DATA_LOCATION', default=jellystat_project_dir ~ '/postgres') }}"

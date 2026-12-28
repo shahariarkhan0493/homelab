@@ -295,3 +295,10 @@
         apply:
           tags: [seerr]
       tags: [seerr]
+
+    - name: Deploy Jellystat
+      ansible.builtin.include_role:
+        name: jellystat
+        apply:
+          tags: [jellystat]
+      tags: [jellystat]

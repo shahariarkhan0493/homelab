@@ -5,7 +5,7 @@ The project is intended for `/opt/jellystat` on media1 host:
 | Host path | Container path | Purpose |
 | --- | --- | --- |
 | `/opt/jellystat/postgres` (root env setting) | `/var/lib/postgresql` | PostgreSQL 18 versioned database storage |
-| `/opt/jellystat/backups` | `/app/backups` | Jellystat's backup files |
+| Docker named volume `jellystat-backups` (project-prefixed) | `/app/backups` | Jellystat's backup files; Docker creates the volume |
 
 The database port is internal only. Jellystat publishes
 `server_ip:3000` → container port `8080`, using `MEDIA_BIND_IP` from the root
@@ -29,11 +29,37 @@ JWT_KEY='your-random-key-at-least-32-characters'
 
 There is no `env_file: .env` in the service. Compose still reads environment
 values for `${...}` substitution; only explicit `environment:` keys reach each
-container. Missing required values fail configuration validation.
+container. Fill in the database password and JWT_KEY before deployment; the
+current Compose file does not reject every empty credential during validation.
 
-The Ansible role should create these directories with the ownership
-required by the images and render only the listed settings into
-`/opt/jellystat/.env` (root-owned, 0600), following the other service roles.
+The role creates the project and PostgreSQL parent directories, copies Compose,
+and renders these settings plus hardcoded `TZ=Europe/London` into
+`/opt/jellystat/.env` (root-owned, 0600). PostgreSQL's image initializes its own
+versioned data directory and manages its internal permissions. Do not force the
+media UID/GID onto PostgreSQL data. Existing private root values are not changed.
+
+## Deploy with Ansible
+
+From `ansible/`:
+
+```sh
+set -a
+. ../.env
+set +a
+ansible-playbook playbooks/media1.yml --limit media1 --tags jellystat
+```
+
+This starts Jellystat and PostgreSQL and waits for their health checks. No application login or Jellyfin API connection is automated. 
+
+Finish the Jellystat wizard using Jellyfin address. 
+Create a dedicated Jellyfin API key for Jellystat.
+
+On media1, check:
+
+```sh
+sudo docker compose --project-directory /opt/jellystat ps
+```
+
 
 For a local configuration check from the repo's `ansible/` directory on a
 machine with Docker Compose installed:
@@ -42,7 +68,7 @@ machine with Docker Compose installed:
 docker compose --env-file ../.env -f roles/jellystat/files/docker-compose.yml config
 ```
 
-This only validates configuration. 
+This only validates configuration.
 
 Upstream references: [Jellystat v2 Compose](https://github.com/JellyStat/Jellystat/blob/main/docker-compose.yml),
 [environment example](https://github.com/JellyStat/Jellystat/blob/main/.env.example).
