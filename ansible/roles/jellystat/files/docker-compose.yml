@@ -26,14 +26,18 @@ services:
     image: ghcr.io/jellystat/jellystat-api-core:latest
     container_name: jellystat
     restart: unless-stopped
-    env_file: .env
     environment:
       DB_HOST: jellystat-db
       DB_PORT: 5432
+      DB_USERNAME: ${JELLYSTAT_DB_USERNAME}
+      DB_PASSWORD: ${JELLYSTAT_DB_PASSWORD}
+      DB_NAME: ${JELLYSTAT_DB_NAME:-jellystat}
+      JWT_KEY: ${JWT_KEY}
+      TZ: ${TZ}
     volumes:
       - jellystat-backups:/app/backups
     ports:
-      - "3000:8080"
+      - "${MEDIA_BIND_IP}:3000:8080"
     depends_on:
       jellystat-db:
         condition: service_healthy

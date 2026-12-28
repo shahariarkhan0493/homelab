@@ -1,0 +1,48 @@
+# Jellystat Docker configuration
+
+The project is intended for `/opt/jellystat` on media1 host:
+
+| Host path | Container path | Purpose |
+| --- | --- | --- |
+| `/opt/jellystat/postgres` (root env setting) | `/var/lib/postgresql` | PostgreSQL 18 versioned database storage |
+| `/opt/jellystat/backups` | `/app/backups` | Jellystat's backup files |
+
+The database port is internal only. Jellystat publishes
+`server_ip:3000` → container port `8080`, using `MEDIA_BIND_IP` from the root
+environment. No media mount, VPN or GPU access is required. During the app's
+setup wizard, connect Jellyfin using `http://server_ip:8096`, not localhost.
+
+## Root environment
+
+Keep the existing root `.env` as the private source. Do not create a second
+developer-maintained `.env` inside this role. Set these existing keys locally:
+
+```dotenv
+# MEDIA_BIND_IP is already shared with your other media applications.
+MEDIA_BIND_IP=server_ip
+JELLYSTAT_DB_USERNAME=jellystat
+JELLYSTAT_DB_PASSWORD='your-dedicated-database-password'
+JELLYSTAT_DB_NAME=jellystat
+JELLYSTAT_DB_DATA_LOCATION=/opt/jellystat/postgres
+JWT_KEY='your-random-key-at-least-32-characters'
+```
+
+There is no `env_file: .env` in the service. Compose still reads environment
+values for `${...}` substitution; only explicit `environment:` keys reach each
+container. Missing required values fail configuration validation.
+
+The Ansible role should create these directories with the ownership
+required by the images and render only the listed settings into
+`/opt/jellystat/.env` (root-owned, 0600), following the other service roles.
+
+For a local configuration check from the repo's `ansible/` directory on a
+machine with Docker Compose installed:
+
+```sh
+docker compose --env-file ../.env -f roles/jellystat/files/docker-compose.yml config
+```
+
+This only validates configuration. 
+
+Upstream references: [Jellystat v2 Compose](https://github.com/JellyStat/Jellystat/blob/main/docker-compose.yml),
+[environment example](https://github.com/JellyStat/Jellystat/blob/main/.env.example).
