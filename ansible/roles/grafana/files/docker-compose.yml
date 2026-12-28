@@ -1,6 +1,6 @@
 services:
   renderer:
-    image: grafana/grafana-image-renderer:v5.12.15
+    image: grafana/grafana-image-renderer:latest
     restart: always
     environment:
       AUTH_TOKEN: "${GRAFANA_RENDERER_TOKEN:?required}"
@@ -8,7 +8,7 @@ services:
   grafana:
     depends_on:
       - renderer
-    image: grafana/grafana:13.2.2
+    image: grafana/grafana:latest
     restart: always
     environment:
       GF_USERS_ALLOW_SIGN_UP: "false"
